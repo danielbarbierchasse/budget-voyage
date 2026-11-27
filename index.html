@@ -150,7 +150,7 @@
             Espace partagé Duo
           </p>
           <p id="syncStatusText" class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-            Espace actif : VOYAGE-DUO • Conversion automatique en €
+            Connexion à l'espace partagé...
           </p>
         </div>
       </div>
@@ -570,7 +570,11 @@
     </section>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
     (function () {
       'use strict';
 
@@ -740,8 +744,224 @@
         ]
       };
 
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+      const firebaseConfig =
+        typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+      const initialAuthToken =
+        typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let unsubscribeSpaceDoc = null;
+      let isApplyingRemoteSnapshot = false;
+
       let undoSnapshot = null;
       let toastTimeoutId = null;
+
+      // Met à jour l'indicateur visuel de synchronisation de l'espace partagé
+      function setSyncStatus(message, mode) {
+        const dotEl = document.getElementById('syncStatusDot');
+        const textEl = document.getElementById('syncStatusText');
+        if (textEl) textEl.textContent = message;
+        if (dotEl) {
+          dotEl.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+          if (mode === 'live') {
+            dotEl.classList.add('bg-emerald-500');
+          } else if (mode === 'error') {
+            dotEl.classList.add('bg-rose-500');
+          } else {
+            dotEl.classList.add('bg-amber-400');
+          }
+        }
+      }
+
+      // Retourne la référence Firestore publique associée au code d'espace partagé
+      function getSpaceDocRef(spaceCode) {
+        if (!db) return null;
+        const safeCode = (spaceCode || 'VOYAGE-DUO').trim().toUpperCase() || 'VOYAGE-DUO';
+        return doc(db, 'artifacts', appId, 'public', 'data', 'duo_spaces', safeCode);
+      }
+
+      // Fusionne les données reçues depuis le cloud tout en conservant les préférences locales de l'appareil
+      function mergeRemoteSpaceData(remoteData) {
+        if (!remoteData || typeof remoteData !== 'object') return;
+
+        const remoteNotebooks =
+          Array.isArray(remoteData.notebooks) && remoteData.notebooks.length > 0
+            ? remoteData.notebooks
+            : state.notebooks;
+        const remoteExpenses = Array.isArray(remoteData.expenses)
+          ? remoteData.expenses
+          : state.expenses;
+
+        const activeExists = remoteNotebooks.some((n) => n.id === state.activeNotebookId);
+        const nextActiveId = activeExists
+          ? state.activeNotebookId
+          : remoteData.activeNotebookId &&
+              remoteNotebooks.some((n) => n.id === remoteData.activeNotebookId)
+            ? remoteData.activeNotebookId
+            : remoteNotebooks[0].id;
+
+        state.notebooks = remoteNotebooks;
+        state.expenses = remoteExpenses;
+        state.activeNotebookId = nextActiveId;
+
+        if (Array.isArray(remoteData.categoriesOrder)) {
+          state.categoriesOrder = normalizeCategoriesOrder(remoteData.categoriesOrder);
+        }
+        if (remoteData.currencyRates && typeof remoteData.currencyRates === 'object') {
+          state.currencyRates = {
+            ...state.currencyRates,
+            ...remoteData.currencyRates
+          };
+        }
+        if (typeof remoteData.lastCurrencyCode === 'string' && remoteData.lastCurrencyCode) {
+          state.lastCurrencyCode = remoteData.lastCurrencyCode;
+        }
+      }
+
+      // Sauvegarde l'état actuel des carnets et dépenses dans l'espace partagé
+      async function persistStateToCloud() {
+        if (isApplyingRemoteSnapshot) return;
+        if (!db || !currentUser) return;
+
+        const docRef = getSpaceDocRef(state.spaceCode);
+        if (!docRef) return;
+
+        try {
+          await setDoc(
+            docRef,
+            {
+              spaceCode: state.spaceCode,
+              activeNotebookId: state.activeNotebookId,
+              notebooks: state.notebooks,
+              expenses: state.expenses,
+              categoriesOrder: normalizeCategoriesOrder(state.categoriesOrder),
+              currencyRates: state.currencyRates,
+              lastCurrencyCode: state.lastCurrencyCode,
+              updatedAt: Date.now()
+            },
+            { merge: true }
+          );
+          setSyncStatus(
+            `Espace actif : ${state.spaceCode} • Synchronisé en direct`,
+            'live'
+          );
+        } catch (err) {
+          console.error('Erreur sauvegarde espace partagé:', err);
+          setSyncStatus(
+            `Espace ${state.spaceCode} • Sauvegarde locale (hors ligne ou accès restreint)`,
+            'error'
+          );
+        }
+      }
+
+      // Écoute les modifications en temps réel sur l'espace partagé actif
+      function subscribeToSpace(spaceCode) {
+        if (typeof unsubscribeSpaceDoc === 'function') {
+          unsubscribeSpaceDoc();
+          unsubscribeSpaceDoc = null;
+        }
+
+        if (!db || !currentUser) {
+          setSyncStatus(
+            `Espace actif : ${spaceCode} • Mode local`,
+            'local'
+          );
+          return;
+        }
+
+        const docRef = getSpaceDocRef(spaceCode);
+        if (!docRef) return;
+
+        setSyncStatus(`Connexion à l'espace ${spaceCode}...`, 'local');
+
+        unsubscribeSpaceDoc = onSnapshot(
+          docRef,
+          async (snapshot) => {
+            try {
+              if (snapshot.exists()) {
+                isApplyingRemoteSnapshot = true;
+                mergeRemoteSpaceData(snapshot.data());
+                renderAll();
+                isApplyingRemoteSnapshot = false;
+                setSyncStatus(
+                  `Espace actif : ${spaceCode} • Synchronisé en direct`,
+                  'live'
+                );
+              } else {
+                // Initialise l'espace partagé avec les carnets/dépenses actuels s'il n'existe pas encore
+                await persistStateToCloud();
+              }
+            } catch (err) {
+              isApplyingRemoteSnapshot = false;
+              console.error('Erreur lecture snapshot:', err);
+            }
+          },
+          (error) => {
+            console.error('Erreur écoute espace partagé:', error);
+            setSyncStatus(
+              `Espace ${spaceCode} • Synchro indisponible`,
+              'error'
+            );
+          }
+        );
+      }
+
+      // Initialise l'authentification puis relie l'espace partagé
+      async function initCloudSync() {
+        const spaceInput = document.getElementById('syncSpaceInput');
+        if (spaceInput) {
+          spaceInput.value = state.spaceCode;
+        }
+
+        if (!firebaseConfig) {
+          setSyncStatus(
+            `Espace actif : ${state.spaceCode} • Aperçu local`,
+            'local'
+          );
+          return;
+        }
+
+        try {
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (initialAuthToken) {
+            await signInWithCustomToken(auth, initialAuthToken);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          currentUser = auth.currentUser;
+          if (!currentUser) {
+            setSyncStatus(`Espace actif : ${state.spaceCode} • Mode local`, 'local');
+            return;
+          }
+
+          // Vérifie d'abord si un document existe déjà pour l'espace actif
+          const initialDocRef = getSpaceDocRef(state.spaceCode);
+          if (initialDocRef) {
+            const existingSnap = await getDoc(initialDocRef);
+            if (existingSnap.exists()) {
+              isApplyingRemoteSnapshot = true;
+              mergeRemoteSpaceData(existingSnap.data());
+              renderAll();
+              isApplyingRemoteSnapshot = false;
+            }
+          }
+
+          subscribeToSpace(state.spaceCode);
+        } catch (err) {
+          console.error('Erreur initialisation synchronisation:', err);
+          setSyncStatus(
+            `Espace actif : ${state.spaceCode} • Mode local`,
+            'error'
+          );
+        }
+      }
 
       function applyTheme() {
         const root = document.documentElement;
@@ -1306,6 +1526,7 @@
           newNbForm.reset();
           newNbForm.classList.add('hidden');
           renderAll();
+          persistStateToCloud();
           showToast(`Carnet « ${name} » créé !`, false);
         });
 
@@ -1353,6 +1574,7 @@
 
           editSection.classList.add('hidden');
           renderAll();
+          persistStateToCloud();
           showToast(`Carnet « ${name} » mis à jour.`, false);
         });
 
@@ -1361,6 +1583,7 @@
           if (selectBtn) {
             state.activeNotebookId = selectBtn.getAttribute('data-select-nb');
             renderAll();
+            persistStateToCloud();
             return;
           }
 
@@ -1375,6 +1598,7 @@
               state.activeNotebookId = state.notebooks[0].id;
             }
             renderAll();
+            persistStateToCloud();
             showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
           }
         });
@@ -1429,6 +1653,7 @@
           updateCurrencyPreview();
 
           renderAll();
+          persistStateToCloud();
           const toastLabel =
             currencyCode !== 'EUR'
               ? `Dépense « ${title} » (${formatForeignAmount(rawAmount, currencyCode)} → ${formatEuro(amountInEur)}) enregistrée.`
@@ -1478,6 +1703,7 @@
         document.getElementById('btnResetCategoryOrder').addEventListener('click', () => {
           state.categoriesOrder = [...DEFAULT_CATEGORIES];
           renderCategorySelectAndOrderList();
+          persistStateToCloud();
           showToast('Ordre des catégories réinitialisé.', false);
         });
 
@@ -1490,6 +1716,7 @@
               state.categoriesOrder[idx - 1] = state.categoriesOrder[idx];
               state.categoriesOrder[idx] = tmp;
               renderCategorySelectAndOrderList();
+              persistStateToCloud();
             }
             return;
           }
@@ -1501,6 +1728,7 @@
               state.categoriesOrder[idx + 1] = state.categoriesOrder[idx];
               state.categoriesOrder[idx] = tmp;
               renderCategorySelectAndOrderList();
+              persistStateToCloud();
             }
           }
         });
@@ -1523,6 +1751,7 @@
           undoSnapshot = JSON.parse(JSON.stringify(state));
           state.expenses = state.expenses.filter((item) => item.id !== expId);
           renderAll();
+          persistStateToCloud();
           showToast(`Dépense « ${targetExp.title} » supprimée.`, true);
         });
 
@@ -1542,6 +1771,7 @@
           undoSnapshot = null;
           hideToast();
           renderAll();
+          persistStateToCloud();
           showToast('Action annulée.', false);
         });
 
@@ -1558,8 +1788,8 @@
           if (!clean) return;
           state.spaceCode = clean;
           document.getElementById('syncSpaceInput').value = clean;
-          document.getElementById('syncStatusText').textContent = `Espace actif : ${clean} • Conversion automatique en €`;
-          showToast(`Espace « ${clean} » activé.`, false);
+          subscribeToSpace(clean);
+          showToast(`Espace « ${clean} » relié.`, false);
         });
       }
 
@@ -1604,6 +1834,7 @@
         }
         bindEvents();
         renderAll();
+        initCloudSync();
       }
 
       if (document.readyState === 'loading') {
