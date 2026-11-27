@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dépenses Duo — Suivi de budget &amp; voyage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .ps-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    .dark .ps-card {
+      background: rgba(15, 23, 42, 0.88);
+      border-color: rgba(51, 65, 85, 0.8);
+      box-shadow: 0 10px 25px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    .ps-input {
+      width: 100%;
+      border-radius: 0.85rem;
+      border: 1px solid rgb(203, 213, 225);
+      background-color: rgb(248, 250, 252);
+      padding: 0.65rem 0.8rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: rgb(15, 23, 42);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dark .ps-input {
+      border-color: rgb(51, 65, 85);
+      background-color: rgb(30, 41, 59);
+      color: rgb(248, 250, 252);
+    }
+
+    .ps-input:focus {
+      outline: none;
+      border-color: rgb(16, 185, 129);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-teal-100/40 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+  <!-- Bandeau de notification avec bouton Annuler optionnel -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg hidden"
+  >
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 shadow-xl border border-slate-700/80">
+      <p id="toastMessage" class="text-xs sm:text-sm font-semibold leading-snug"></p>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="toastUndoBtn"
+          type="button"
+          class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs px-3 py-1.5 transition"
+        >
+          Annuler
+        </button>
+        <button
+          id="toastCloseBtn"
+          type="button"
+          aria-label="Fermer la notification"
+          class="rounded-lg p-1 text-slate-300 hover:text-white hover:bg-slate-700/70 transition text-xs font-bold"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5">
+    <!-- En-tête principal -->
+    <header class="ps-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+          <span>✈</span>
+          <span>Carnet de dépenses partagé</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+          Dépenses Duo
+        </h1>
+        <p id="activeNotebookDates" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btnEditActiveNotebook"
+          type="button"
+          class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+        >
+          ✎ Modifier le carnet
+        </button>
+        <button
+          id="btnToggleNewNotebook"
+          type="button"
+          class="rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
+        >
+          + Nouveau carnet
+        </button>
+        <button
+          id="btnToggleTheme"
+          type="button"
+          class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+        >
+          🌙 Thème
+        </button>
+      </div>
+    </header>
+
+    <!-- Barre de synchronisation en temps réel (Espace partagé Firebase) -->
+    <section class="ps-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Synchronisation en direct (2 téléphones)
+          </p>
+          <p id="syncStatusText" class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+            Connexion à Firebase en cours...
+          </p>
+        </div>
+      </div>
+
+      <form id="syncSpaceForm" class="flex items-center gap-2 shrink-0">
+        <label for="syncSpaceInput" class="sr-only">Code d'espace partagé</label>
+        <input
+          id="syncSpaceInput"
+          type="text"
+          placeholder="Ex. VOYAGE-DUO"
+          class="ps-input !py-1.5 !px-3 !text-xs font-bold uppercase w-36 sm:w-44"
+        />
+        <button
+          type="submit"
+          class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 px-3 py-1.5 text-xs font-extrabold transition"
+        >
+          Relier
+        </button>
+      </form>
+    </section>
+
+    <!-- Formulaire d'édition du carnet actif -->
+    <section id="editNotebookSection" class="ps-card p-4 sm:p-6 hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold">Modifier le carnet actif</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Ajustez le nom, les dates, le budget ou les noms des participants.
+          </p>
+        </div>
+        <button
+          id="btnCloseEditNotebook"
+          type="button"
+          aria-label="Fermer l'édition du carnet"
+          class="rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="editNotebookForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="lg:col-span-2">
+          <label for="editNbNameInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Nom du carnet / voyage
+          </label>
+          <input id="editNbNameInput" type="text" required class="ps-input" />
+        </div>
+        <div>
+          <label for="editNbStartInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Date de début
+          </label>
+          <input id="editNbStartInput" type="date" required class="ps-input" />
+        </div>
+        <div>
+          <label for="editNbEndInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Date de fin
+          </label>
+          <input id="editNbEndInput" type="date" required class="ps-input" />
+        </div>
+        <div>
+          <label for="editNbBudgetInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Budget total (€)
+          </label>
+          <input id="editNbBudgetInput" type="number" min="0" step="1" class="ps-input" />
+        </div>
+        <div>
+          <label for="editNbMemberAInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Personne 1
+          </label>
+          <input id="editNbMemberAInput" type="text" required class="ps-input" />
+        </div>
+        <div>
+          <label for="editNbMemberBInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Personne 2
+          </label>
+          <input id="editNbMemberBInput" type="text" required class="ps-input" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end gap-2">
+          <button
+            id="btnCancelEditNotebook"
+            type="button"
+            class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
+          >
+            Enregistrer les modifications
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sélecteur de carnets -->
+    <section class="ps-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Mes carnets
+        </h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnToggleFutureExpenses"
+            type="button"
+            class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold transition"
+          >
+            Inclure futur
+          </button>
+          <span id="notebooksCountLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+        </div>
+      </div>
+      <div id="notebooksList" class="flex flex-wrap gap-2"></div>
+
+      <!-- Formulaire de création d'un nouveau carnet -->
+      <form id="newNotebookForm" class="hidden pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="lg:col-span-2">
+          <label for="nbNameInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Nom du carnet / voyage
+          </label>
+          <input
+            id="nbNameInput"
+            type="text"
+            required
+            placeholder="Ex. Roadtrip Islande"
+            class="ps-input"
+          />
+        </div>
+        <div>
+          <label for="nbStartInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Date de début
+          </label>
+          <input id="nbStartInput" type="date" required class="ps-input" />
+        </div>
+        <div>
+          <label for="nbEndInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Date de fin
+          </label>
+          <input id="nbEndInput" type="date" required class="ps-input" />
+        </div>
+        <div>
+          <label for="nbBudgetInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Budget total (€)
+          </label>
+          <input id="nbBudgetInput" type="number" min="0" step="1" placeholder="1500" class="ps-input" />
+        </div>
+        <div>
+          <label for="nbMemberAInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Personne 1
+          </label>
+          <input id="nbMemberAInput" type="text" value="Moi" class="ps-input" />
+        </div>
+        <div>
+          <label for="nbMemberBInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Personne 2
+          </label>
+          <input id="nbMemberBInput" type="text" value="Duo" class="ps-input" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end gap-2">
+          <button
+            id="btnCancelNewNotebook"
+            type="button"
+            class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
+          >
+            Créer le carnet
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4 Tuiles de synthèse -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <!-- Tuile 1 : Total dépensé -->
+      <div class="ps-card p-3.5 sm:p-4">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Total dépensé
+        </p>
+        <p id="statTotal" class="text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">
+          0 €
+        </p>
+        <p id="statBudgetMeta" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+          Sans budget prévisionnel
+        </p>
+        <div class="mt-1.5 flex items-center justify-between gap-1.5">
+          <span id="statFutureBadge" class="text-[10px] font-bold text-amber-600 dark:text-amber-400 truncate"></span>
+        </div>
+      </div>
+
+      <!-- Tuile 2 : Dépensé aujourd'hui -->
+      <div class="ps-card p-3.5 sm:p-4">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+          Aujourd'hui / moyenne initiale
+        </p>
+        <div class="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 mt-1">
+          <p id="statToday" class="text-2xl font-extrabold text-slate-900 dark:text-white">
+            0 €
+          </p>
+          <span class="text-xl sm:text-2xl font-extrabold text-slate-400 dark:text-slate-500">/</span>
+          <p id="statTodayInitialAvg" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            —
+          </p>
+        </div>
+        <p id="statTodayMeta" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+          Dépensé aujourd'hui / cible initiale
+        </p>
+        <p id="statTodayDelta" class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+          Aujourd'hui
+        </p>
+      </div>
+
+      <!-- Tuile 3 : Moyenne par jour (sur les jours effectivement dépensés) -->
+      <div class="ps-card p-3.5 sm:p-4">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Moy. / Jour dépensé
+        </p>
+        <p id="statAvgPerDay" class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">
+          0 €
+        </p>
+        <p id="statAvgFormula" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+          0 € / 0 jour dépensé
+        </p>
+      </div>
+
+      <!-- Tuile 4 : Nouvelle moyenne (en gros) & reste à dépenser (en petit) -->
+      <div class="ps-card p-3.5 sm:p-4">
+        <p id="statRemainingTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Nouvelle moyenne / j
+        </p>
+        <p id="statRemainingValue" class="text-2xl font-extrabold mt-1 text-slate-900 dark:text-white">
+          —
+        </p>
+        <p id="statRemainingDailyAvg" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+          Définissez un budget pour voir le reste
+        </p>
+      </div>
+    </section>
+
+    <!-- Formulaire d'ajout de dépense -->
+    <section class="ps-card p-4 sm:p-6">
+      <h2 class="text-sm sm:text-base font-extrabold mb-4 flex items-center gap-2">
+        <span>➕</span>
+        <span>Ajouter une dépense</span>
+      </h2>
+      <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <!-- 1. Catégorie en premier -->
+        <div>
+          <label for="expCategory" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Catégorie
+          </label>
+          <select id="expCategory" class="ps-input"></select>
+          <div class="mt-1.5 flex items-center justify-end">
+            <button
+              id="btnToggleCategoryOrder"
+              type="button"
+              class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition"
+            >
+              ⇅ Ordonner les catégories
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Titre -->
+        <div class="lg:col-span-2">
+          <label for="expTitle" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Titre
+          </label>
+          <input id="expTitle" type="text" required placeholder="Ex. Restaurant, Ferry, Essence..." class="ps-input" />
+        </div>
+
+        <!-- 3. Montant -->
+        <div>
+          <label for="expAmount" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Montant (€)
+          </label>
+          <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="45.00" class="ps-input" />
+        </div>
+
+        <!-- 4. Distribuer les jours -->
+        <div>
+          <label for="expSpread" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Distribuer les jours
+          </label>
+          <input id="expSpread" type="number" min="1" max="60" value="1" class="ps-input" />
+        </div>
+
+        <!-- 5. Payé par -->
+        <div>
+          <label for="expAuthor" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Payé par
+          </label>
+          <select id="expAuthor" class="ps-input"></select>
+        </div>
+
+        <!-- Date -->
+        <div>
+          <label for="expDate" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+            Date
+          </label>
+          <input id="expDate" type="date" required class="ps-input" />
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-5 flex items-end justify-end">
+          <button
+            type="submit"
+            class="w-full sm:w-auto rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
+          >
+            Enregistrer la dépense
+          </button>
+        </div>
+      </form>
+
+      <!-- Panneau de réorganisation des catégories par glisser-déposer -->
+      <div
+        id="categoryOrderPanel"
+        class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold">
+              Ordre de priorité des catégories
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Glissez-déposez chaque ligne (ou utilisez ↑ / ↓) pour modifier l’ordre du déroulant.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btnResetCategoryOrder"
+              type="button"
+              class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              Réinitialiser
+            </button>
+            <button
+              id="btnCloseCategoryOrder"
+              type="button"
+              class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
+            >
+              ✓ Fermer
+            </button>
+          </div>
+        </div>
+        <ul id="categoryOrderList" class="space-y-1.5"></ul>
+      </div>
+    </section>
+
+    <!-- Liste des dépenses enregistrées -->
+    <section class="ps-card p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <button
+          id="btnToggleExpensesList"
+          type="button"
+          aria-expanded="true"
+          class="flex items-center gap-2 text-left group"
+        >
+          <h2 class="text-sm sm:text-base font-extrabold">
+            Dépenses enregistrées
+          </h2>
+          <span id="expensesCountBadge" class="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-bold">
+            0
+          </span>
+          <span id="expensesChevron" class="text-xs font-bold text-slate-400 transition-transform rotate-180">
+            ⌄
+          </span>
+        </button>
+
+        <div id="memberFilterGroup" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-filter="all" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950">
+            Tous
+          </button>
+          <button id="filterMemberABtn" type="button" data-filter="memberA" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            Moi
+          </button>
+          <button id="filterMemberBBtn" type="button" data-filter="memberB" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+            Duo
+          </button>
+        </div>
+      </div>
+
+      <div id="expensesListCollapsible" class="space-y-2.5">
+        <div id="expensesList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- Statistiques par catégorie (repliable) -->
+    <section class="ps-card p-4 sm:p-6 space-y-3">
+      <button
+        id="btnToggleCategoryStats"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex items-center justify-between text-left"
+      >
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold">Répartition par catégorie</h2>
+          <p id="categoryStatsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
+            Cliquez pour afficher le détail par catégorie
+          </p>
+        </div>
+        <span id="categoryStatsChevron" class="text-xs font-bold text-slate-400 transition-transform">⌄</span>
+      </button>
+
+      <div id="categoryStatsCollapsible" class="hidden pt-2 space-y-2.5"></div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    (function () {
+      'use strict';
+
+      // Configuration Firebase de votre projet "budget-en-voyage"
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCsKpvSzpK8PJNdXLxSaUbeKOViIehB72s',
+        authDomain: 'budget-en-voyage.firebaseapp.com',
+        projectId: 'budget-en-voyage',
+        storageBucket: 'budget-en-voyage.firebasestorage.app',
+        messagingSenderId: '549313525648',
+        appId: '1:549313525648:web:17ba6e9089f1b3c9592515'
+      };
+
+      const STORAGE_KEY = 'depenses_duo_state_v1';
+      const SPACE_CODE_KEY = 'depenses_duo_space_code_v1';
+      const DEFAULT_SPACE_CODE = 'VOYAGE-DUO';
+      const DEFAULT_CATEGORIES = [
+        '🍽️ Repas',
+        '☕ Café / Bar',
+        '🥐 Boulangerie / Petit-déj',
+        '🏨 Hébergement',
+        '🚗 Transport',
+        '⛽ Essence',
+        '🚆 Train / Avion / Ferry',
+        '🎟️ Activités & visites',
+        '🛍️ Shopping & souvenirs',
+        '🛒 Courses alimentaires',
+        '📶 Forfait / Connexion',
+        '📦 Divers'
+      ];
+
+      let db = null;
+      let unsubscribeCloud = null;
+      let isApplyingCloudUpdate = false;
+      let activeSpaceCode = (localStorage.getItem(SPACE_CODE_KEY) || DEFAULT_SPACE_CODE).trim().toUpperCase();
+
+      try {
+        const firebaseApp = initializeApp(FIREBASE_CONFIG);
+        db = getFirestore(firebaseApp);
+      } catch (err) {
+        console.error('Erreur initialisation Firebase:', err);
+      }
+
+      // Formate une date locale en AAAA-MM-JJ sans décalage UTC
+      function toIsoLocal(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function todayIso() {
+        return toIsoLocal(new Date());
+      }
+
+      function addDaysIso(isoStr, daysToAdd) {
+        const parts = String(isoStr || todayIso()).split('-').map(Number);
+        const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        dt.setDate(dt.getDate() + daysToAdd);
+        return toIsoLocal(dt);
+      }
+
+      function diffDaysInclusive(startIso, endIso) {
+        if (!startIso || !endIso) return 0;
+        const [sy, sm, sd] = startIso.split('-').map(Number);
+        const [ey, em, ed] = endIso.split('-').map(Number);
+        const startUtc = Date.UTC(sy, (sm || 1) - 1, sd || 1);
+        const endUtc = Date.UTC(ey, (em || 1) - 1, ed || 1);
+        if (endUtc < startUtc) return 0;
+        return Math.floor((endUtc - startUtc) / 86400000) + 1;
+      }
+
+      function formatShortFrDate(isoStr) {
+        if (!isoStr) return '';
+        const parts = isoStr.split('-');
+        if (parts.length !== 3) return isoStr;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function formatEuro(val) {
+        const num = Number(val) || 0;
+        return new Intl.NumberFormat('fr-FR', {
+          style: 'currency',
+          currency: 'EUR',
+          minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+          maximumFractionDigits: 2
+        }).format(num);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function generateId(prefix) {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function normalizeCategoriesOrder(savedOrder) {
+        const valid = Array.isArray(savedOrder)
+          ? savedOrder.filter((cat) => DEFAULT_CATEGORIES.includes(cat))
+          : [];
+        const missing = DEFAULT_CATEGORIES.filter((cat) => !valid.includes(cat));
+        return [...valid, ...missing];
+      }
+
+      function createDefaultNotebook() {
+        const start = todayIso();
+        const end = addDaysIso(start, 6);
+        return {
+          id: 'nb_default',
+          name: 'Voyage en Duo',
+          startDate: start,
+          endDate: end,
+          budget: 1200,
+          memberA: 'Moi',
+          memberB: 'Duo'
+        };
+      }
+
+      let state = {
+        theme: 'light',
+        includeFuture: false,
+        memberFilter: 'all',
+        expensesExpanded: true,
+        categoryStatsExpanded: false,
+        categoriesOrder: [...DEFAULT_CATEGORIES],
+        activeNotebookId: 'nb_default',
+        notebooks: [createDefaultNotebook()],
+        expenses: []
+      };
+
+      let undoSnapshot = null;
+      let toastTimeoutId = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return;
+
+          if (Array.isArray(parsed.notebooks) && parsed.notebooks.length > 0) {
+            state.notebooks = parsed.notebooks;
+          }
+          if (Array.isArray(parsed.expenses)) {
+            state.expenses = parsed.expenses;
+          }
+          if (parsed.activeNotebookId && state.notebooks.some((n) => n.id === parsed.activeNotebookId)) {
+            state.activeNotebookId = parsed.activeNotebookId;
+          } else {
+            state.activeNotebookId = state.notebooks[0].id;
+          }
+          state.theme = parsed.theme === 'dark' ? 'dark' : 'light';
+          state.includeFuture = Boolean(parsed.includeFuture);
+          state.memberFilter = ['all', 'memberA', 'memberB'].includes(parsed.memberFilter)
+            ? parsed.memberFilter
+            : 'all';
+          state.expensesExpanded = parsed.expensesExpanded !== false;
+          state.categoryStatsExpanded = Boolean(parsed.categoryStatsExpanded);
+          state.categoriesOrder = normalizeCategoriesOrder(parsed.categoriesOrder);
+        } catch (err) {
+          console.error('Erreur chargement état:', err);
+        }
+      }
+
+      function persistState(skipCloudPush = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Erreur sauvegarde état:', err);
+        }
+        if (!skipCloudPush && !isApplyingCloudUpdate) {
+          pushStateToCloud();
+        }
+      }
+
+      function updateSyncBanner(statusType, message) {
+        const dotEl = document.getElementById('syncStatusDot');
+        const textEl = document.getElementById('syncStatusText');
+        if (textEl) textEl.textContent = message;
+        if (!dotEl) return;
+
+        dotEl.className = 'w-2.5 h-2.5 rounded-full shrink-0 ';
+        if (statusType === 'ok') {
+          dotEl.className += 'bg-emerald-500 animate-pulse';
+        } else if (statusType === 'error') {
+          dotEl.className += 'bg-rose-500';
+        } else {
+          dotEl.className += 'bg-amber-400';
+        }
+      }
+
+      async function pushStateToCloud() {
+        if (!db || !activeSpaceCode) return;
+        try {
+          const docRef = doc(db, 'espaces_duo', activeSpaceCode);
+          await setDoc(
+            docRef,
+            {
+              notebooks: state.notebooks,
+              expenses: state.expenses,
+              categoriesOrder: state.categoriesOrder,
+              updatedAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+          updateSyncBanner('ok', `En direct • Espace « ${activeSpaceCode} » synchronisé`);
+        } catch (err) {
+          console.error('Erreur envoi Firestore:', err);
+          updateSyncBanner('error', 'Erreur de synchronisation (vérifiez Internet ou les règles Firestore)');
+        }
+      }
+
+      function subscribeToCloudSpace(rawCode) {
+        const cleanCode = String(rawCode || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9_-]/g, '');
+
+        if (!cleanCode) {
+          showToast('Veuillez saisir un code d’espace valide (lettres/chiffres).', false);
+          return;
+        }
+
+        activeSpaceCode = cleanCode;
+        localStorage.setItem(SPACE_CODE_KEY, activeSpaceCode);
+
+        const spaceInput = document.getElementById('syncSpaceInput');
+        if (spaceInput) spaceInput.value = activeSpaceCode;
+
+        if (!db) {
+          updateSyncBanner('error', 'Firebase indisponible — mode hors ligne local uniquement');
+          return;
+        }
+
+        if (typeof unsubscribeCloud === 'function') {
+          unsubscribeCloud();
+          unsubscribeCloud = null;
+        }
+
+        updateSyncBanner('pending', `Connexion à l’espace « ${activeSpaceCode} »...`);
+
+        const docRef = doc(db, 'espaces_duo', activeSpaceCode);
+        unsubscribeCloud = onSnapshot(
+          docRef,
+          (snapshot) => {
+            if (!snapshot.exists()) {
+              pushStateToCloud();
+              return;
+            }
+            const remote = snapshot.data() || {};
+            isApplyingCloudUpdate = true;
+            try {
+              if (Array.isArray(remote.notebooks) && remote.notebooks.length > 0) {
+                state.notebooks = remote.notebooks;
+                if (!state.notebooks.some((nb) => nb.id === state.activeNotebookId)) {
+                  state.activeNotebookId = state.notebooks[0].id;
+                }
+              }
+              if (Array.isArray(remote.expenses)) {
+                state.expenses = remote.expenses;
+              }
+              if (Array.isArray(remote.categoriesOrder) && remote.categoriesOrder.length > 0) {
+                state.categoriesOrder = normalizeCategoriesOrder(remote.categoriesOrder);
+              }
+              persistState(true);
+              renderAll();
+              updateSyncBanner('ok', `En direct • Espace « ${activeSpaceCode} » connecté`);
+            } finally {
+              isApplyingCloudUpdate = false;
+            }
+          },
+          (err) => {
+            console.error('Erreur écoute Firestore:', err);
+            updateSyncBanner('error', 'Accès refusé ou hors ligne — vérifiez les règles Firestore');
+          }
+        );
+      }
+
+      function applyTheme() {
+        const root = document.documentElement;
+        const themeBtn = document.getElementById('btnToggleTheme');
+        if (state.theme === 'dark') {
+          root.classList.add('dark');
+          if (themeBtn) themeBtn.textContent = '☀️ Clair';
+        } else {
+          root.classList.remove('dark');
+          if (themeBtn) themeBtn.textContent = '🌙 Sombre';
+        }
+      }
+
+      function getActiveNotebook() {
+        return (
+          state.notebooks.find((n) => n.id === state.activeNotebookId) ||
+          state.notebooks[0]
+        );
+      }
+
+      function showToast(message, enableUndo) {
+        const banner = document.getElementById('toastBanner');
+        const msgEl = document.getElementById('toastMessage');
+        const undoBtn = document.getElementById('toastUndoBtn');
+        if (!banner || !msgEl || !undoBtn) return;
+
+        msgEl.textContent = message;
+        if (enableUndo && undoSnapshot) {
+          undoBtn.classList.remove('hidden');
+        } else {
+          undoBtn.classList.add('hidden');
+        }
+        banner.classList.remove('hidden');
+
+        if (toastTimeoutId) clearTimeout(toastTimeoutId);
+        toastTimeoutId = setTimeout(() => {
+          hideToast();
+        }, 7000);
+      }
+
+      function hideToast() {
+        const banner = document.getElementById('toastBanner');
+        if (banner) banner.classList.add('hidden');
+        if (toastTimeoutId) {
+          clearTimeout(toastTimeoutId);
+          toastTimeoutId = null;
+        }
+      }
+
+      function renderNotebooks() {
+        const listEl = document.getElementById('notebooksList');
+        const countEl = document.getElementById('notebooksCountLabel');
+        const datesEl = document.getElementById('activeNotebookDates');
+        const futureBtn = document.getElementById('btnToggleFutureExpenses');
+        const activeNb = getActiveNotebook();
+
+        if (countEl) {
+          countEl.textContent = `${state.notebooks.length} carnet${state.notebooks.length > 1 ? 's' : ''}`;
+        }
+
+        if (datesEl && activeNb) {
+          const totalDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
+          const budgetStr = activeNb.budget > 0 ? ` • Budget : ${formatEuro(activeNb.budget)}` : '';
+          datesEl.textContent = `${activeNb.name} (${formatShortFrDate(activeNb.startDate)} → ${formatShortFrDate(activeNb.endDate)}, ${totalDays} j)${budgetStr}`;
+        }
+
+        if (futureBtn) {
+          if (state.includeFuture) {
+            futureBtn.textContent = '✓ Futur inclus';
+            futureBtn.className = 'rounded-xl bg-emerald-600 text-white px-3 py-1 text-[11px] font-extrabold transition';
+          } else {
+            futureBtn.textContent = 'Inclure futur';
+            futureBtn.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold transition';
+          }
+        }
+
+        if (!listEl) return;
+        listEl.innerHTML = state.notebooks
+          .map((nb) => {
+            const isActive = nb.id === activeNb.id;
+            const chipClass = isActive
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700';
+            const delBtnHtml =
+              state.notebooks.length > 1
+                ? `<button type="button" data-delete-nb="${escapeHtml(nb.id)}" title="Supprimer ce carnet" class="ml-1.5 opacity-75 hover:opacity-100 font-bold text-xs px-1 rounded">✕</button>`
+                : '';
+            return `
+              <div class="inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${chipClass}">
+                <button type="button" data-select-nb="${escapeHtml(nb.id)}" class="text-left">
+                  ${escapeHtml(nb.name)}
+                </button>
+                ${delBtnHtml}
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderCategorySelectAndOrderList() {
+        const catSelect = document.getElementById('expCategory');
+        const orderList = document.getElementById('categoryOrderList');
+        const ordered = normalizeCategoriesOrder(state.categoriesOrder);
+        state.categoriesOrder = ordered;
+
+        if (catSelect) {
+          const prevVal = catSelect.value;
+          catSelect.innerHTML = ordered
+            .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+            .join('');
+          if (ordered.includes(prevVal)) {
+            catSelect.value = prevVal;
+          } else {
+            catSelect.value = ordered[0];
+          }
+        }
+
+        if (orderList) {
+          orderList.innerHTML = ordered
+            .map(
+              (cat, idx) => `
+              <li
+                draggable="true"
+                data-cat-index="${idx}"
+                class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-bold cursor-grab active:cursor-grabbing"
+              >
+                <div class="flex items-center gap-2">
+                  <span class="text-slate-400 select-none">⠿</span>
+                  <span>${escapeHtml(cat)}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-move-cat-up="${idx}"
+                    ${idx === 0 ? 'disabled' : ''}
+                    class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] disabled:opacity-30 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    data-move-cat-down="${idx}"
+                    ${idx === ordered.length - 1 ? 'disabled' : ''}
+                    class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] disabled:opacity-30 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  >
+                    ↓
+                  </button>
+                </div>
+              </li>
+            `
+            )
+            .join('');
+        }
+      }
+
+      function renderAuthorControls() {
+        const activeNb = getActiveNotebook();
+        const authorSelect = document.getElementById('expAuthor');
+        const btnA = document.getElementById('filterMemberABtn');
+        const btnB = document.getElementById('filterMemberBBtn');
+
+        const nameA = activeNb?.memberA || 'Moi';
+        const nameB = activeNb?.memberB || 'Duo';
+
+        if (authorSelect) {
+          const prev = authorSelect.value;
+          authorSelect.innerHTML = `
+            <option value="memberA">${escapeHtml(nameA)}</option>
+            <option value="memberB">${escapeHtml(nameB)}</option>
+          `;
+          if (prev === 'memberA' || prev === 'memberB') {
+            authorSelect.value = prev;
+          }
+        }
+
+        if (btnA) btnA.textContent = nameA;
+        if (btnB) btnB.textContent = nameB;
+
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+          const f = btn.getAttribute('data-filter');
+          if (f === state.memberFilter) {
+            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950';
+          } else {
+            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
+          }
+        });
+      }
+
+      // Déploie chaque dépense en tranches journalières si spreadDays > 1
+      function getDailySlicesForNotebook(notebookId) {
+        const nbExpenses = state.expenses.filter((e) => e.notebookId === notebookId);
+        const slices = [];
+        nbExpenses.forEach((exp) => {
+          const days = Math.max(1, Number(exp.spreadDays) || 1);
+          const perDayAmount = (Number(exp.amount) || 0) / days;
+          for (let i = 0; i < days; i += 1) {
+            slices.push({
+              expenseId: exp.id,
+              date: addDaysIso(exp.date, i),
+              amount: perDayAmount,
+              category: exp.category,
+              author: exp.author
+            });
+          }
+        });
+        return slices;
+      }
+
+      function renderStats() {
+        const activeNb = getActiveNotebook();
+        if (!activeNb) return;
+
+        const today = todayIso();
+        const allSlices = getDailySlicesForNotebook(activeNb.id);
+        const futureSlices = allSlices.filter((s) => s.date > today);
+        const futureTotal = futureSlices.reduce((sum, s) => sum + s.amount, 0);
+
+        const activeSlices = state.includeFuture
+          ? allSlices
+          : allSlices.filter((s) => s.date <= today);
+
+        const totalSpent = activeSlices.reduce((sum, s) => sum + s.amount, 0);
+        const todaySpent = allSlices
+          .filter((s) => s.date === today)
+          .reduce((sum, s) => sum + s.amount, 0);
+
+        const distinctSpentDays = new Set(activeSlices.map((s) => s.date)).size;
+        const avgPerSpentDay = distinctSpentDays > 0 ? totalSpent / distinctSpentDays : 0;
+
+        const budget = Number(activeNb.budget) || 0;
+        const totalTripDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
+        const initialDailyTarget = budget > 0 && totalTripDays > 0 ? budget / totalTripDays : 0;
+
+        // Tuile 1 : Total dépensé
+        document.getElementById('statTotal').textContent = formatEuro(totalSpent);
+        const budgetMetaEl = document.getElementById('statBudgetMeta');
+        if (budget > 0) {
+          const pct = Math.round((totalSpent / budget) * 100);
+          budgetMetaEl.textContent = `Sur ${formatEuro(budget)} (${pct} % du budget)`;
+        } else {
+          budgetMetaEl.textContent = 'Aucun budget total défini';
+        }
+
+        const futureBadgeEl = document.getElementById('statFutureBadge');
+        if (futureTotal > 0 && !state.includeFuture) {
+          futureBadgeEl.textContent = `+ ${formatEuro(futureTotal)} planifié(s) à venir`;
+        } else if (futureTotal > 0 && state.includeFuture) {
+          futureBadgeEl.textContent = `Inclut ${formatEuro(futureTotal)} à venir`;
+        } else {
+          futureBadgeEl.textContent = '';
+        }
+
+        // Tuile 2 : Aujourd'hui / moyenne initiale
+        document.getElementById('statToday').textContent = formatEuro(todaySpent);
+        const todayInitEl = document.getElementById('statTodayInitialAvg');
+        const todayDeltaEl = document.getElementById('statTodayDelta');
+        if (initialDailyTarget > 0) {
+          todayInitEl.textContent = formatEuro(initialDailyTarget);
+          const diffToday = todaySpent - initialDailyTarget;
+          if (Math.abs(diffToday) < 0.01) {
+            todayDeltaEl.textContent = 'Pile dans la cible journalière initiale';
+          } else if (diffToday < 0) {
+            todayDeltaEl.textContent = `${formatEuro(Math.abs(diffToday))} de marge restante aujourd'hui`;
+          } else {
+            todayDeltaEl.textContent = `+ ${formatEuro(diffToday)} au-dessus de la cible du jour`;
+          }
+        } else {
+          todayInitEl.textContent = '—';
+          todayDeltaEl.textContent = `Date du jour : ${formatShortFrDate(today)}`;
+        }
+
+        // Tuile 3 : Moyenne / jour dépensé
+        document.getElementById('statAvgPerDay').textContent = formatEuro(avgPerSpentDay);
+        document.getElementById('statAvgFormula').textContent = `${formatEuro(totalSpent)} / ${distinctSpentDays} jour${distinctSpentDays > 1 ? 's' : ''} dépensé${distinctSpentDays > 1 ? 's' : ''}`;
+
+        // Tuile 4 : Nouvelle moyenne / j & reste à dépenser
+        const remValEl = document.getElementById('statRemainingValue');
+        const remSubEl = document.getElementById('statRemainingDailyAvg');
+        if (budget > 0) {
+          const remainingBudget = budget - totalSpent;
+          const effectiveStart = today > activeNb.startDate ? today : activeNb.startDate;
+          const remainingDays = diffDaysInclusive(effectiveStart, activeNb.endDate);
+          if (remainingDays > 0) {
+            const newDailyAvg = remainingBudget / remainingDays;
+            remValEl.textContent = formatEuro(newDailyAvg);
+            remSubEl.textContent = `Reste ${formatEuro(remainingBudget)} sur ${remainingDays} j restant${remainingDays > 1 ? 's' : ''}`;
+          } else {
+            remValEl.textContent = formatEuro(remainingBudget);
+            remSubEl.textContent = 'Séjour terminé • Solde final du budget';
+          }
+        } else {
+          remValEl.textContent = '—';
+          remSubEl.textContent = 'Définissez un budget pour voir le reste';
+        }
+      }
+
+      function renderExpensesList() {
+        const activeNb = getActiveNotebook();
+        const listEl = document.getElementById('expensesList');
+        const badgeEl = document.getElementById('expensesCountBadge');
+        const collapsibleEl = document.getElementById('expensesListCollapsible');
+        const chevronEl = document.getElementById('expensesChevron');
+        const toggleBtn = document.getElementById('btnToggleExpensesList');
+
+        if (collapsibleEl && chevronEl && toggleBtn) {
+          if (state.expensesExpanded) {
+            collapsibleEl.classList.remove('hidden');
+            chevronEl.classList.add('rotate-180');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            collapsibleEl.classList.add('hidden');
+            chevronEl.classList.remove('rotate-180');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+
+        if (!activeNb || !listEl) return;
+
+        let items = state.expenses.filter((e) => e.notebookId === activeNb.id);
+        if (state.memberFilter !== 'all') {
+          items = items.filter((e) => e.author === state.memberFilter);
+        }
+
+        items.sort((a, b) => {
+          if (a.date !== b.date) return b.date.localeCompare(a.date);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+        if (badgeEl) badgeEl.textContent = String(items.length);
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Aucune dépense enregistrée pour ce filtre. Ajoutez votre première dépense ci-dessus !
+            </div>
+          `;
+          return;
+        }
+
+        const today = todayIso();
+        listEl.innerHTML = items
+          .map((exp) => {
+            const payerName =
+              exp.author === 'memberB' ? activeNb.memberB || 'Duo' : activeNb.memberA || 'Moi';
+            const payerBadgeClass =
+              exp.author === 'memberB'
+                ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+            const spreadDays = Math.max(1, Number(exp.spreadDays) || 1);
+            const spreadBadge =
+              spreadDays > 1
+                ? `<span class="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold">Étali sur ${spreadDays} j (${formatEuro(exp.amount / spreadDays)}/j)</span>`
+                : '';
+            const futureTag =
+              exp.date > today
+                ? `<span class="rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2 py-0.5 text-[10px] font-bold">À venir</span>`
+                : '';
+
+            return `
+              <article class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 px-3.5 py-3 hover:border-emerald-400/60 transition">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHtml(exp.category)}</span>
+                    <span class="text-slate-300 dark:text-slate-600">•</span>
+                    <h3 class="text-sm font-extrabold truncate">${escapeHtml(exp.title)}</h3>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                    <span>${formatShortFrDate(exp.date)}</span>
+                    <span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${payerBadgeClass}">${escapeHtml(payerName)}</span>
+                    ${spreadBadge}
+                    ${futureTag}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <span class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                    ${formatEuro(exp.amount)}
+                  </span>
+                  <button
+                    type="button"
+                    data-delete-expense="${escapeHtml(exp.id)}"
+                    title="Supprimer cette dépense"
+                    class="rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-500 hover:border-rose-500 hover:text-white text-slate-400 px-2.5 py-1.5 text-xs font-bold transition"
+                  >
+                    🗑
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderCategoryStats() {
+        const activeNb = getActiveNotebook();
+        const container = document.getElementById('categoryStatsCollapsible');
+        const chevron = document.getElementById('categoryStatsChevron');
+        const btn = document.getElementById('btnToggleCategoryStats');
+        const subtitle = document.getElementById('categoryStatsSubtitle');
+
+        if (!container || !chevron || !btn) return;
+
+        if (state.categoryStatsExpanded) {
+          container.classList.remove('hidden');
+          chevron.classList.add('rotate-180');
+          btn.setAttribute('aria-expanded', 'true');
+        } else {
+          container.classList.add('hidden');
+          chevron.classList.remove('rotate-180');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+
+        if (!activeNb) return;
+        const today = todayIso();
+        const allSlices = getDailySlicesForNotebook(activeNb.id);
+        const slices = state.includeFuture ? allSlices : allSlices.filter((s) => s.date <= today);
+        const grandTotal = slices.reduce((sum, s) => sum + s.amount, 0);
+
+        const totalsByCat = {};
+        slices.forEach((s) => {
+          totalsByCat[s.category] = (totalsByCat[s.category] || 0) + s.amount;
+        });
+
+        const entries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
+        if (subtitle) {
+          subtitle.textContent =
+            entries.length > 0
+              ? `${entries.length} catégorie${entries.length > 1 ? 's' : ''} active${entries.length > 1 ? 's' : ''} • Total : ${formatEuro(grandTotal)}`
+              : 'Aucune dépense sur la période sélectionnée';
+        }
+
+        if (entries.length === 0) {
+          container.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Aucune donnée à afficher.</p>`;
+          return;
+        }
+
+        container.innerHTML = entries
+          .map(([cat, amount]) => {
+            const pct = grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0;
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs font-bold">
+                  <span>${escapeHtml(cat)}</span>
+                  <span>${formatEuro(amount)} (${pct} %)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        renderNotebooks();
+        renderCategorySelectAndOrderList();
+        renderAuthorControls();
+        renderStats();
+        renderExpensesList();
+        renderCategoryStats();
+      }
+
+      function openEditNotebookPanel() {
+        const activeNb = getActiveNotebook();
+        const section = document.getElementById('editNotebookSection');
+        if (!activeNb || !section) return;
+
+        document.getElementById('editNbNameInput').value = activeNb.name || '';
+        document.getElementById('editNbStartInput').value = activeNb.startDate || todayIso();
+        document.getElementById('editNbEndInput').value = activeNb.endDate || todayIso();
+        document.getElementById('editNbBudgetInput').value = activeNb.budget || 0;
+        document.getElementById('editNbMemberAInput').value = activeNb.memberA || 'Moi';
+        document.getElementById('editNbMemberBInput').value = activeNb.memberB || 'Duo';
+        section.classList.remove('hidden');
+      }
+
+      function bindEvents() {
+        document.getElementById('btnToggleTheme').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          applyTheme();
+          persistState(true);
+        });
+
+        document.getElementById('btnToggleFutureExpenses').addEventListener('click', () => {
+          state.includeFuture = !state.includeFuture;
+          persistState(true);
+          renderAll();
+        });
+
+        // Création d'un nouveau carnet
+        const newNbForm = document.getElementById('newNotebookForm');
+        document.getElementById('btnToggleNewNotebook').addEventListener('click', () => {
+          const isHidden = newNbForm.classList.contains('hidden');
+          if (isHidden) {
+            document.getElementById('nbStartInput').value = todayIso();
+            document.getElementById('nbEndInput').value = addDaysIso(todayIso(), 6);
+            newNbForm.classList.remove('hidden');
+          } else {
+            newNbForm.classList.add('hidden');
+          }
+        });
+
+        document.getElementById('btnCancelNewNotebook').addEventListener('click', () => {
+          newNbForm.classList.add('hidden');
+        });
+
+        newNbForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('nbNameInput').value.trim();
+          const startDate = document.getElementById('nbStartInput').value;
+          const endDate = document.getElementById('nbEndInput').value;
+          const budget = Math.max(0, Number(document.getElementById('nbBudgetInput').value) || 0);
+          const memberA = document.getElementById('nbMemberAInput').value.trim() || 'Moi';
+          const memberB = document.getElementById('nbMemberBInput').value.trim() || 'Duo';
+
+          if (!name || !startDate || !endDate) return;
+          if (endDate < startDate) {
+            showToast('La date de fin doit être postérieure ou égale à la date de début.', false);
+            return;
+          }
+
+          const newNb = {
+            id: generateId('nb'),
+            name,
+            startDate,
+            endDate,
+            budget,
+            memberA,
+            memberB
+          };
+          state.notebooks.push(newNb);
+          state.activeNotebookId = newNb.id;
+          newNbForm.reset();
+          newNbForm.classList.add('hidden');
+          persistState();
+          renderAll();
+          showToast(`Carnet « ${name} » créé et synchronisé !`, false);
+        });
+
+        // Édition du carnet actif
+        const editSection = document.getElementById('editNotebookSection');
+        document.getElementById('btnEditActiveNotebook').addEventListener('click', () => {
+          if (editSection.classList.contains('hidden')) {
+            openEditNotebookPanel();
+          } else {
+            editSection.classList.add('hidden');
+          }
+        });
+
+        document.getElementById('btnCloseEditNotebook').addEventListener('click', () => {
+          editSection.classList.add('hidden');
+        });
+
+        document.getElementById('btnCancelEditNotebook').addEventListener('click', () => {
+          editSection.classList.add('hidden');
+        });
+
+        document.getElementById('editNotebookForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const activeNb = getActiveNotebook();
+          if (!activeNb) return;
+
+          const name = document.getElementById('editNbNameInput').value.trim();
+          const startDate = document.getElementById('editNbStartInput').value;
+          const endDate = document.getElementById('editNbEndInput').value;
+          const budget = Math.max(0, Number(document.getElementById('editNbBudgetInput').value) || 0);
+          const memberA = document.getElementById('editNbMemberAInput').value.trim() || 'Moi';
+          const memberB = document.getElementById('editNbMemberBInput').value.trim() || 'Duo';
+
+          if (!name || !startDate || !endDate) return;
+          if (endDate < startDate) {
+            showToast('La date de fin doit être postérieure ou égale à la date de début.', false);
+            return;
+          }
+
+          activeNb.name = name;
+          activeNb.startDate = startDate;
+          activeNb.endDate = endDate;
+          activeNb.budget = budget;
+          activeNb.memberA = memberA;
+          activeNb.memberB = memberB;
+
+          editSection.classList.add('hidden');
+          persistState();
+          renderAll();
+          showToast(`Carnet « ${name} » mis à jour.`, false);
+        });
+
+        // Sélection / suppression d'un carnet
+        document.getElementById('notebooksList').addEventListener('click', (e) => {
+          const selectBtn = e.target.closest('[data-select-nb]');
+          if (selectBtn) {
+            state.activeNotebookId = selectBtn.getAttribute('data-select-nb');
+            persistState(true);
+            renderAll();
+            return;
+          }
+
+          const deleteBtn = e.target.closest('[data-delete-nb]');
+          if (deleteBtn && state.notebooks.length > 1) {
+            const nbId = deleteBtn.getAttribute('data-delete-nb');
+            const targetNb = state.notebooks.find((n) => n.id === nbId);
+            undoSnapshot = JSON.parse(JSON.stringify(state));
+            state.notebooks = state.notebooks.filter((n) => n.id !== nbId);
+            state.expenses = state.expenses.filter((exp) => exp.notebookId !== nbId);
+            if (state.activeNotebookId === nbId) {
+              state.activeNotebookId = state.notebooks[0].id;
+            }
+            persistState();
+            renderAll();
+            showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
+          }
+        });
+
+        // Ajout d'une dépense
+        document.getElementById('expenseForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const activeNb = getActiveNotebook();
+          if (!activeNb) return;
+
+          const category = document.getElementById('expCategory').value;
+          const title = document.getElementById('expTitle').value.trim();
+          const amount = parseFloat(document.getElementById('expAmount').value);
+          const spreadDays = Math.min(60, Math.max(1, parseInt(document.getElementById('expSpread').value, 10) || 1));
+          const author = document.getElementById('expAuthor').value || 'memberA';
+          const date = document.getElementById('expDate').value || todayIso();
+
+          if (!title || !Number.isFinite(amount) || amount <= 0) return;
+
+          const newExp = {
+            id: generateId('exp'),
+            notebookId: activeNb.id,
+            category,
+            title,
+            amount: Math.round(amount * 100) / 100,
+            spreadDays,
+            author,
+            date,
+            createdAt: Date.now()
+          };
+
+          state.expenses.push(newExp);
+          document.getElementById('expTitle').value = '';
+          document.getElementById('expAmount').value = '';
+          document.getElementById('expSpread').value = '1';
+
+          persistState();
+          renderAll();
+          showToast(`Dépense « ${title} » (${formatEuro(newExp.amount)}) enregistrée.`, false);
+        });
+
+        // Réorganisation des catégories
+        const catOrderPanel = document.getElementById('categoryOrderPanel');
+        document.getElementById('btnToggleCategoryOrder').addEventListener('click', () => {
+          catOrderPanel.classList.toggle('hidden');
+        });
+        document.getElementById('btnCloseCategoryOrder').addEventListener('click', () => {
+          catOrderPanel.classList.add('hidden');
+        });
+        document.getElementById('btnResetCategoryOrder').addEventListener('click', () => {
+          state.categoriesOrder = [...DEFAULT_CATEGORIES];
+          persistState();
+          renderCategorySelectAndOrderList();
+        });
+
+        let draggedCatIdx = null;
+        const catOrderList = document.getElementById('categoryOrderList');
+        catOrderList.addEventListener('dragstart', (e) => {
+          const li = e.target.closest('[data-cat-index]');
+          if (!li) return;
+          draggedCatIdx = Number(li.getAttribute('data-cat-index'));
+        });
+        catOrderList.addEventListener('dragover', (e) => {
+          e.preventDefault();
+        });
+        catOrderList.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const li = e.target.closest('[data-cat-index]');
+          if (!li || draggedCatIdx === null) return;
+          const targetIdx = Number(li.getAttribute('data-cat-index'));
+          if (draggedCatIdx === targetIdx) return;
+          const moved = state.categoriesOrder.splice(draggedCatIdx, 1)[0];
+          state.categoriesOrder.splice(targetIdx, 0, moved);
+          draggedCatIdx = null;
+          persistState();
+          renderCategorySelectAndOrderList();
+        });
+        catOrderList.addEventListener('click', (e) => {
+          const upBtn = e.target.closest('[data-move-cat-up]');
+          if (upBtn) {
+            const idx = Number(upBtn.getAttribute('data-move-cat-up'));
+            if (idx > 0) {
+              const tmp = state.categoriesOrder[idx - 1];
+              state.categoriesOrder[idx - 1] = state.categoriesOrder[idx];
+              state.categoriesOrder[idx] = tmp;
+              persistState();
+              renderCategorySelectAndOrderList();
+            }
+            return;
+          }
+          const downBtn = e.target.closest('[data-move-cat-down]');
+          if (downBtn) {
+            const idx = Number(downBtn.getAttribute('data-move-cat-down'));
+            if (idx < state.categoriesOrder.length - 1) {
+              const tmp = state.categoriesOrder[idx + 1];
+              state.categoriesOrder[idx + 1] = state.categoriesOrder[idx];
+              state.categoriesOrder[idx] = tmp;
+              persistState();
+              renderCategorySelectAndOrderList();
+            }
+          }
+        });
+
+        // Filtres par participant
+        document.getElementById('memberFilterGroup').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-filter]');
+          if (!btn) return;
+          state.memberFilter = btn.getAttribute('data-filter');
+          persistState(true);
+          renderAuthorControls();
+          renderExpensesList();
+        });
+
+        // Suppression d'une dépense avec Annuler
+        document.getElementById('expensesList').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-expense]');
+          if (!delBtn) return;
+          const expId = delBtn.getAttribute('data-delete-expense');
+          const targetExp = state.expenses.find((item) => item.id === expId);
+          if (!targetExp) return;
+
+          undoSnapshot = JSON.parse(JSON.stringify(state));
+          state.expenses = state.expenses.filter((item) => item.id !== expId);
+          persistState();
+          renderAll();
+          showToast(`Dépense « ${targetExp.title} » supprimée.`, true);
+        });
+
+        // Repli/dépli de la liste des dépenses et des stats catégories
+        document.getElementById('btnToggleExpensesList').addEventListener('click', () => {
+          state.expensesExpanded = !state.expensesExpanded;
+          persistState(true);
+          renderExpensesList();
+        });
+
+        document.getElementById('btnToggleCategoryStats').addEventListener('click', () => {
+          state.categoryStatsExpanded = !state.categoryStatsExpanded;
+          persistState(true);
+          renderCategoryStats();
+        });
+
+        // Bouton Annuler dans le bandeau toast
+        document.getElementById('toastUndoBtn').addEventListener('click', () => {
+          if (!undoSnapshot) return;
+          state = undoSnapshot;
+          undoSnapshot = null;
+          hideToast();
+          persistState();
+          renderAll();
+          showToast('Action annulée.', false);
+        });
+
+        document.getElementById('toastCloseBtn').addEventListener('click', () => {
+          hideToast();
+        });
+
+        // Connexion à l'espace partagé Firebase
+        document.getElementById('syncSpaceForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('syncSpaceInput')?.value || '';
+          subscribeToCloudSpace(val);
+          showToast(`Connexion à l’espace partagé « ${val.trim().toUpperCase()} »...`, false);
+        });
+      }
+
+      function initApp() {
+        loadState();
+        applyTheme();
+        const expDateInput = document.getElementById('expDate');
+        if (expDateInput && !expDateInput.value) {
+          expDateInput.value = todayIso();
+        }
+        bindEvents();
+        renderAll();
+        subscribeToCloudSpace(activeSpaceCode);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
