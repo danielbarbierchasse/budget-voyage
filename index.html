@@ -104,74 +104,79 @@
 
   <div class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5">
     <!-- En-tête principal -->
-    <header class="ps-card p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div class="space-y-1">
-        <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
-          <span>✈</span>
-          <span>Carnet de dépenses partagé</span>
+    <header class="ps-card p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+            <span>✈</span>
+            <span>Carnet de dépenses partagé</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+            Dépenses Duo
+          </h1>
+          <p id="activeNotebookDates" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium"></p>
         </div>
-        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-          Dépenses Duo
-        </h1>
-        <p id="activeNotebookDates" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium"></p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnEditActiveNotebook"
+            type="button"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+          >
+            ✎ Modifier le carnet
+          </button>
+          <button
+            id="btnToggleNewNotebook"
+            type="button"
+            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
+          >
+            + Nouveau carnet
+          </button>
+          <button
+            id="btnToggleRelierPanel"
+            type="button"
+            aria-expanded="false"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+          >
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span>Relier</span>
+          </button>
+          <button
+            id="btnToggleTheme"
+            type="button"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+          >
+            🌙 Thème
+          </button>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          id="btnEditActiveNotebook"
-          type="button"
-          class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-        >
-          ✎ Modifier le carnet
-        </button>
-        <button
-          id="btnToggleNewNotebook"
-          type="button"
-          class="rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
-        >
-          + Nouveau carnet
-        </button>
-        <button
-          id="btnToggleTheme"
-          type="button"
-          class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-        >
-          🌙 Thème
-        </button>
+      <!-- Zone repliable de liaison d'espace partagé intégrée à la première carte -->
+      <div
+        id="relierPanel"
+        class="hidden pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      >
+        <p id="syncStatusText" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+          Connexion à l'espace partagé...
+        </p>
+        <form id="syncSpaceForm" class="flex items-center gap-2 shrink-0">
+          <label for="syncSpaceInput" class="sr-only">Code d'espace partagé</label>
+          <input
+            id="syncSpaceInput"
+            type="text"
+            value="VOYAGE-DUO"
+            placeholder="Ex. VOYAGE-DUO"
+            class="ps-input !py-1.5 !px-3 !text-xs font-bold uppercase w-36 sm:w-44"
+          />
+          <button
+            type="submit"
+            class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 px-3.5 py-1.5 text-xs font-extrabold transition"
+          >
+            Relier
+          </button>
+        </form>
       </div>
     </header>
-
-    <!-- Barre d'espace partagé (session locale interactive) -->
-    <section class="ps-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-        <div class="min-w-0">
-          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Espace partagé Duo
-          </p>
-          <p id="syncStatusText" class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-            Connexion à l'espace partagé...
-          </p>
-        </div>
-      </div>
-
-      <form id="syncSpaceForm" class="flex items-center gap-2 shrink-0">
-        <label for="syncSpaceInput" class="sr-only">Code d'espace partagé</label>
-        <input
-          id="syncSpaceInput"
-          type="text"
-          value="VOYAGE-DUO"
-          placeholder="Ex. VOYAGE-DUO"
-          class="ps-input !py-1.5 !px-3 !text-xs font-bold uppercase w-36 sm:w-44"
-        />
-        <button
-          type="submit"
-          class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 px-3 py-1.5 text-xs font-extrabold transition"
-        >
-          Relier
-        </button>
-      </form>
-    </section>
 
     <!-- Formulaire d'édition du carnet actif -->
     <section id="editNotebookSection" class="ps-card p-4 sm:p-6 hidden space-y-4">
@@ -1546,12 +1551,14 @@
           hideToast();
           renderAll();
           persistStateToCloud();
-          showToast('Suppression annulée.', false);
         });
 
-        document.getElementById('btnToggleNotebooksSection').addEventListener('click', () => {
-          state.notebooksExpanded = !state.notebooksExpanded;
-          renderNotebooks();
+        document.getElementById('btnToggleRelierPanel').addEventListener('click', (e) => {
+          const panel = document.getElementById('relierPanel');
+          const btn = e.currentTarget;
+          if (!panel) return;
+          const isHidden = panel.classList.toggle('hidden');
+          btn.setAttribute('aria-expanded', String(!isHidden));
         });
 
         document.getElementById('btnToggleTheme').addEventListener('click', () => {
