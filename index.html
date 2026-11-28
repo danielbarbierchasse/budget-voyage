@@ -247,13 +247,30 @@
       </form>
     </section>
 
-    <!-- Sélecteur de carnets -->
+    <!-- Sélecteur de carnets (repliable : affiche le voyage actif par défaut) -->
     <section class="ps-card p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Mes carnets
-        </h2>
-        <div class="flex flex-wrap items-center gap-2">
+      <button
+        id="btnToggleNotebooksSection"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex flex-wrap items-center justify-between gap-2 text-left group"
+      >
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Mes carnets
+          </h2>
+          <span id="notebooksCountLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+        </div>
+        <span id="notebooksChevron" class="text-xs font-bold text-slate-400 transition-transform">⌄</span>
+      </button>
+
+      <div id="activeNotebookPreview" class="flex flex-wrap items-center justify-between gap-2"></div>
+
+      <div id="notebooksCollapsible" class="hidden pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            Autres voyages &amp; options d'affichage
+          </span>
           <button
             id="btnToggleFutureExpenses"
             type="button"
@@ -261,10 +278,9 @@
           >
             Inclure futur
           </button>
-          <span id="notebooksCountLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
         </div>
+        <div id="notebooksList" class="flex flex-wrap gap-2"></div>
       </div>
-      <div id="notebooksList" class="flex flex-wrap gap-2"></div>
 
       <!-- Formulaire de création d'un nouveau carnet -->
       <form id="newNotebookForm" class="hidden pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -722,6 +738,7 @@
         lastCurrencyCode: 'EUR',
         includeFuture: false,
         memberFilter: 'all',
+        notebooksExpanded: false,
         addExpenseExpanded: false,
         expensesExpanded: true,
         categoryStatsExpanded: false
@@ -887,7 +904,6 @@
                   'live'
                 );
               } else if (pushLocalIfMissing || hasUserEditedLocally) {
-                // Crée l'espace distant uniquement si l'utilisateur a réellement saisi des données
                 await persistStateToCloud();
               } else {
                 setSyncStatus(
@@ -942,7 +958,6 @@
             return;
           }
 
-          // Lit immédiatement l'espace existant avant d'activer l'écoute temps réel
           const initialDocRef = getSpaceDocRef(state.spaceCode);
           if (initialDocRef) {
             const existingSnap = await getDoc(initialDocRef);
@@ -1028,20 +1043,48 @@
       }
 
       function renderNotebooks() {
+        const previewEl = document.getElementById('activeNotebookPreview');
+        const collapsibleEl = document.getElementById('notebooksCollapsible');
+        const chevronEl = document.getElementById('notebooksChevron');
+        const toggleBtn = document.getElementById('btnToggleNotebooksSection');
         const listEl = document.getElementById('notebooksList');
         const countEl = document.getElementById('notebooksCountLabel');
         const datesEl = document.getElementById('activeNotebookDates');
         const futureBtn = document.getElementById('btnToggleFutureExpenses');
         const activeNb = getActiveNotebook();
 
+        if (collapsibleEl && chevronEl && toggleBtn) {
+          if (state.notebooksExpanded) {
+            collapsibleEl.classList.remove('hidden');
+            chevronEl.classList.add('rotate-180');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            collapsibleEl.classList.add('hidden');
+            chevronEl.classList.remove('rotate-180');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+
         if (countEl) {
-          countEl.textContent = `${state.notebooks.length} carnet${state.notebooks.length > 1 ? 's' : ''}`;
+          countEl.textContent = `(${state.notebooks.length} carnet${state.notebooks.length > 1 ? 's' : ''})`;
         }
 
         if (datesEl && activeNb) {
           const totalDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
           const budgetStr = activeNb.budget > 0 ? ` • Budget : ${formatEuro(activeNb.budget)}` : '';
           datesEl.textContent = `${activeNb.name} (${formatShortFrDate(activeNb.startDate)} → ${formatShortFrDate(activeNb.endDate)}, ${totalDays} j)${budgetStr}`;
+        }
+
+        if (previewEl && activeNb) {
+          previewEl.innerHTML = `
+            <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-600 text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm">
+              <span>✈</span>
+              <span>${escapeHtml(activeNb.name)}</span>
+            </div>
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              ${state.notebooksExpanded ? 'Cliquez sur le titre pour replier' : 'Cliquez sur le titre pour voir les autres carnets'}
+            </span>
+          `;
         }
 
         if (futureBtn) {
@@ -1054,19 +1097,21 @@
           }
         }
 
-        if (!listEl) return;
-        listEl.innerHTML = state.notebooks
+        if (!listEl || !activeNb) return;
+        const otherNotebooks = state.notebooks.filter((nb) => nb.id !== activeNb.id);
+        if (otherNotebooks.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Aucun autre carnet pour le moment.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = otherNotebooks
           .map((nb) => {
-            const isActive = nb.id === activeNb.id;
-            const chipClass = isActive
-              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700';
             const delBtnHtml =
               state.notebooks.length > 1
                 ? `<button type="button" data-delete-nb="${escapeHtml(nb.id)}" title="Supprimer ce carnet" class="ml-1.5 opacity-75 hover:opacity-100 font-bold text-xs px-1 rounded">✕</button>`
                 : '';
             return `
-              <div class="inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${chipClass}">
+              <div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-extrabold transition">
                 <button type="button" data-select-nb="${escapeHtml(nb.id)}" class="text-left">
                   ${escapeHtml(nb.name)}
                 </button>
@@ -1483,6 +1528,32 @@
       }
 
       function bindEvents() {
+        document.getElementById('toastCloseBtn').addEventListener('click', () => {
+          hideToast();
+        });
+
+        document.getElementById('toastUndoBtn').addEventListener('click', () => {
+          if (!undoSnapshot) return;
+          const snap = undoSnapshot;
+          undoSnapshot = null;
+          state.notebooks = snap.notebooks;
+          state.activeNotebookId = snap.activeNotebookId;
+          state.expenses = snap.expenses;
+          state.categoriesOrder = normalizeCategoriesOrder(snap.categoriesOrder);
+          state.currencyRates = snap.currencyRates || {};
+          state.lastCurrencyCode = snap.lastCurrencyCode || 'EUR';
+          hasUserEditedLocally = true;
+          hideToast();
+          renderAll();
+          persistStateToCloud();
+          showToast('Suppression annulée.', false);
+        });
+
+        document.getElementById('btnToggleNotebooksSection').addEventListener('click', () => {
+          state.notebooksExpanded = !state.notebooksExpanded;
+          renderNotebooks();
+        });
+
         document.getElementById('btnToggleTheme').addEventListener('click', () => {
           state.theme = state.theme === 'dark' ? 'light' : 'dark';
           applyTheme();
@@ -1542,6 +1613,7 @@
           };
           state.notebooks.push(newNb);
           state.activeNotebookId = newNb.id;
+          state.notebooksExpanded = false;
           hasUserEditedLocally = true;
           newNbForm.reset();
           newNbForm.classList.add('hidden');
@@ -1603,6 +1675,7 @@
           const selectBtn = e.target.closest('[data-select-nb]');
           if (selectBtn) {
             state.activeNotebookId = selectBtn.getAttribute('data-select-nb');
+            state.notebooksExpanded = false;
             renderAll();
             return;
           }
@@ -1803,7 +1876,6 @@
           state.spaceCode = clean;
           document.getElementById('syncSpaceInput').value = clean;
 
-          // Charge d'abord les données existantes de ce code d'espace avant d'écouter
           if (db && currentUser) {
             try {
               const targetRef = getSpaceDocRef(clean);
