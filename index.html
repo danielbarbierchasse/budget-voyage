@@ -974,24 +974,35 @@
 
           const initialDocRef = getSpaceDocRef(state.spaceCode);
           if (initialDocRef) {
-            const existingSnap = await getDoc(initialDocRef);
-            if (existingSnap.exists()) {
-              isApplyingRemoteSnapshot = true;
-              mergeRemoteSpaceData(existingSnap.data());
-              renderAll();
-              isApplyingRemoteSnapshot = false;
+            try {
+              const existingSnap = await getDoc(initialDocRef);
+              if (existingSnap.exists()) {
+                isApplyingRemoteSnapshot = true;
+                mergeRemoteSpaceData(existingSnap.data());
+                renderAll();
+                isApplyingRemoteSnapshot = false;
+              }
+            } catch (readErr) {
+              if (readErr?.code === 'permission-denied' || String(readErr?.message || '').includes('Missing or insufficient permissions')) {
+                setSyncStatus(
+                  `Mode local • Permissions Firestore expirées (prolongez les règles dans Firebase)`,
+                  'error'
+                );
+                return;
+              }
+              throw readErr;
             }
           }
 
           subscribeToSpace(state.spaceCode, false);
         } catch (err) {
-          console.error('Erreur initialisation synchronisation:', err);
           if (err?.code === 'permission-denied' || String(err?.message || '').includes('Missing or insufficient permissions')) {
             setSyncStatus(
               `Mode local • Permissions Firestore expirées (prolongez les règles dans Firebase)`,
               'error'
             );
           } else {
+            console.warn('Synchronisation cloud indisponible:', err?.code || err?.message || err);
             setSyncStatus(
               `Erreur Firebase : ${err?.code || 'vérifiez la configuration et les règles'}`,
               'error'
