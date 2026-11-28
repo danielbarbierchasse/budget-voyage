@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Dépenses Duo" />
-  <link id="dynamicManifestLink" rel="manifest" />
+  <link id="dynamicManifestLink" rel="manifest" href="./manifest.json" />
   <link id="dynamicFaviconLink" rel="icon" type="image/png" />
   <link id="dynamicAppleIconLink" rel="apple-touch-icon" />
   <title>Dépenses Duo — Suivi de budget &amp; voyage</title>
@@ -392,122 +392,135 @@
     </section>
 
     <!-- Formulaire d'ajout de dépense avec conversion de devise vers l'euro -->
-    <section class="ps-card p-4 sm:p-6">
-      <h2 class="text-sm sm:text-base font-extrabold mb-4 flex items-center gap-2">
-        <span>➕</span>
-        <span>Ajouter une dépense</span>
-      </h2>
-      <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <div>
-          <label for="expCategory" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Catégorie
-          </label>
-          <select id="expCategory" class="ps-input"></select>
-          <div class="mt-1.5 flex items-center justify-end">
-            <button
-              id="btnToggleCategoryOrder"
-              type="button"
-              class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition"
-            >
-              ⇅ Ordonner les catégories
-            </button>
-          </div>
-        </div>
-
-        <div class="lg:col-span-2">
-          <label for="expTitle" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Titre
-          </label>
-          <input id="expTitle" type="text" required placeholder="Ex. Restaurant, Ferry, Essence..." class="ps-input" />
-        </div>
-
-        <div>
-          <label for="expAmount" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Montant saisi
-          </label>
-          <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="45.00" class="ps-input" />
-        </div>
-
-        <div>
-          <label for="expCurrency" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Devise saisie
-          </label>
-          <select id="expCurrency" class="ps-input"></select>
-        </div>
-
-        <div>
-          <label for="expRateToEur" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            1 devise = ? €
-          </label>
-          <input id="expRateToEur" type="number" step="0.0001" min="0.000001" value="1" class="ps-input" />
-          <p id="expEurPreview" class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
-            En euros : 0 €
-          </p>
-        </div>
-
-        <div>
-          <label for="expSpread" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Distribuer les jours
-          </label>
-          <input id="expSpread" type="number" min="1" max="60" value="1" class="ps-input" />
-        </div>
-
-        <div>
-          <label for="expAuthor" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Payé par
-          </label>
-          <select id="expAuthor" class="ps-input"></select>
-        </div>
-
-        <div>
-          <label for="expDate" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Date
-          </label>
-          <input id="expDate" type="date" required class="ps-input" />
-        </div>
-
-        <div class="sm:col-span-2 lg:col-span-5 flex items-end justify-end">
-          <button
-            type="submit"
-            class="w-full sm:w-auto rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
-          >
-            Enregistrer la dépense
-          </button>
-        </div>
-      </form>
-
-      <!-- Panneau de réorganisation des catégories -->
-      <div
-        id="categoryOrderPanel"
-        class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
+    <section class="ps-card p-4 sm:p-6 space-y-4">
+      <button
+        id="btnToggleAddExpense"
+        type="button"
+        aria-expanded="false"
+        class="w-full flex items-center justify-between text-left group"
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
+          <span>➕</span>
+          <span>Ajouter une dépense</span>
+        </h2>
+        <span id="addExpenseChevron" class="text-xs font-bold text-slate-400 transition-transform">
+          ⌄
+        </span>
+      </button>
+
+      <div id="addExpenseCollapsible" class="hidden pt-1 space-y-4">
+        <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
-            <h3 class="text-xs sm:text-sm font-extrabold">
-              Ordre de priorité des catégories
-            </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">
-              Utilisez ↑ / ↓ pour modifier l’ordre du déroulant.
+            <label for="expCategory" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Catégorie
+            </label>
+            <select id="expCategory" class="ps-input"></select>
+            <div class="mt-1.5 flex items-center justify-end">
+              <button
+                id="btnToggleCategoryOrder"
+                type="button"
+                class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition"
+              >
+                ⇅ Ordonner les catégories
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label for="expTitle" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Titre
+            </label>
+            <input id="expTitle" type="text" required placeholder="Ex. Restaurant, Ferry, Essence..." class="ps-input" />
+          </div>
+
+          <div>
+            <label for="expAmount" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Montant saisi
+            </label>
+            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="45.00" class="ps-input" />
+          </div>
+
+          <div>
+            <label for="expCurrency" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Devise saisie
+            </label>
+            <select id="expCurrency" class="ps-input"></select>
+          </div>
+
+          <div>
+            <label for="expRateToEur" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              1 devise = ? €
+            </label>
+            <input id="expRateToEur" type="number" step="0.0001" min="0.000001" value="1" class="ps-input" />
+            <p id="expEurPreview" class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
+              En euros : 0 €
             </p>
           </div>
-          <div class="flex items-center gap-2">
+
+          <div>
+            <label for="expSpread" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Distribuer les jours
+            </label>
+            <input id="expSpread" type="number" min="1" max="60" value="1" class="ps-input" />
+          </div>
+
+          <div>
+            <label for="expAuthor" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Payé par
+            </label>
+            <select id="expAuthor" class="ps-input"></select>
+          </div>
+
+          <div>
+            <label for="expDate" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
+              Date
+            </label>
+            <input id="expDate" type="date" required class="ps-input" />
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-5 flex items-end justify-end">
             <button
-              id="btnResetCategoryOrder"
-              type="button"
-              class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              type="submit"
+              class="w-full sm:w-auto rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
             >
-              Réinitialiser
-            </button>
-            <button
-              id="btnCloseCategoryOrder"
-              type="button"
-              class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
-            >
-              ✓ Fermer
+              Enregistrer la dépense
             </button>
           </div>
+        </form>
+
+        <!-- Panneau de réorganisation des catégories -->
+        <div
+          id="categoryOrderPanel"
+          class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold">
+                Ordre de priorité des catégories
+              </h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                Utilisez ↑ / ↓ pour modifier l’ordre du déroulant.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="btnResetCategoryOrder"
+                type="button"
+                class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                Réinitialiser
+              </button>
+              <button
+                id="btnCloseCategoryOrder"
+                type="button"
+                class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
+              >
+                ✓ Fermer
+              </button>
+            </div>
+          </div>
+          <ul id="categoryOrderList" class="space-y-1.5"></ul>
         </div>
-        <ul id="categoryOrderList" class="space-y-1.5"></ul>
       </div>
     </section>
 
@@ -666,7 +679,7 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '')
+        return String(str ?? '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
@@ -675,78 +688,65 @@
       }
 
       function generateId(prefix) {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       }
 
-      function normalizeCategoriesOrder(savedOrder) {
-        const valid = Array.isArray(savedOrder)
-          ? savedOrder.filter((cat) => DEFAULT_CATEGORIES.includes(cat))
+      function normalizeCategoriesOrder(list) {
+        const valid = Array.isArray(list)
+          ? list.filter((c) => DEFAULT_CATEGORIES.includes(c))
           : [];
-        const missing = DEFAULT_CATEGORIES.filter((cat) => !valid.includes(cat));
+        const missing = DEFAULT_CATEGORIES.filter((c) => !valid.includes(c));
         return [...valid, ...missing];
       }
 
-      const initialToday = todayIso();
-      let state = {
-        spaceCode: 'VOYAGE-DUO',
-        theme: 'light',
-        includeFuture: false,
-        memberFilter: 'all',
-        expensesExpanded: true,
-        categoryStatsExpanded: false,
-        categoriesOrder: [...DEFAULT_CATEGORIES],
-        currencyRates: DEFAULT_CURRENCIES.reduce((acc, c) => {
-          acc[c.code] = c.rateToEur;
-          return acc;
-        }, {}),
-        lastCurrencyCode: 'USD',
-        activeNotebookId: 'nb_default',
-        notebooks: [
-          {
-            id: 'nb_default',
-            name: 'Voyage en Duo',
-            startDate: addDaysIso(initialToday, -2),
-            endDate: addDaysIso(initialToday, 5),
-            budget: 1400,
-            memberA: 'Moi',
-            memberB: 'Duo'
-          }
-        ],
-        expenses: [
-          {
-            id: 'exp_demo_1',
-            notebookId: 'nb_default',
-            category: '🍽️ Repas',
-            title: 'Dîner sur le port',
-            amount: 55.2,
-            originalAmount: 60,
-            originalCurrency: 'USD',
-            exchangeRate: 0.92,
-            spreadDays: 1,
-            author: 'memberA',
-            date: initialToday,
-            createdAt: Date.now() - 2000
-          },
-          {
-            id: 'exp_demo_2',
-            notebookId: 'nb_default',
-            category: '🚆 Train / Avion / Ferry',
-            title: 'Billet de ferry côtier',
-            amount: 84,
-            originalAmount: 84,
-            originalCurrency: 'EUR',
-            exchangeRate: 1,
-            spreadDays: 2,
-            author: 'memberB',
-            date: addDaysIso(initialToday, -1),
-            createdAt: Date.now() - 1000
-          }
-        ]
+      const defaultStart = todayIso();
+      const defaultEnd = addDaysIso(defaultStart, 6);
+      const defaultNotebook = {
+        id: 'nb_default',
+        name: 'Voyage Duo',
+        startDate: defaultStart,
+        endDate: defaultEnd,
+        budget: 1500,
+        memberA: 'Moi',
+        memberB: 'Duo'
       };
 
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+      const state = {
+        theme: 'light',
+        spaceCode: 'VOYAGE-DUO',
+        activeNotebookId: defaultNotebook.id,
+        notebooks: [defaultNotebook],
+        expenses: [],
+        categoriesOrder: [...DEFAULT_CATEGORIES],
+        currencyRates: {},
+        lastCurrencyCode: 'EUR',
+        includeFuture: false,
+        memberFilter: 'all',
+        addExpenseExpanded: false,
+        expensesExpanded: true,
+        categoryStatsExpanded: false
+      };
+
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'budget-voyage-duo';
+      // Configuration Firebase intégrée pour la synchronisation sur GitHub Pages
+      const FALLBACK_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyCsKpvSzpK8PJNdXLxSaUbeKOViIehB72s',
+        authDomain: 'budget-en-voyage.firebaseapp.com',
+        projectId: 'budget-en-voyage',
+        storageBucket: 'budget-en-voyage.firebasestorage.app',
+        messagingSenderId: '549313525648',
+        appId: '1:549313525648:web:17ba6e9089f1b3c9592515'
+      };
+      const parsedEnvConfig =
+        typeof __firebase_config !== 'undefined' && __firebase_config
+          ? JSON.parse(__firebase_config)
+          : null;
       const firebaseConfig =
-        typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        parsedEnvConfig && parsedEnvConfig.apiKey
+          ? parsedEnvConfig
+          : FALLBACK_FIREBASE_CONFIG.apiKey
+            ? FALLBACK_FIREBASE_CONFIG
+            : null;
       const initialAuthToken =
         typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
 
@@ -755,9 +755,15 @@
       let currentUser = null;
       let unsubscribeSpaceDoc = null;
       let isApplyingRemoteSnapshot = false;
+      let hasUserEditedLocally = false;
 
       let undoSnapshot = null;
       let toastTimeoutId = null;
+
+      // Mémorise le dernier code d'espace saisi sur cet appareil (en mémoire de session)
+      function getSavedSpaceCode() {
+        return state.spaceCode || 'VOYAGE-DUO';
+      }
 
       // Met à jour l'indicateur visuel de synchronisation de l'espace partagé
       function setSyncStatus(message, mode) {
@@ -765,66 +771,56 @@
         const textEl = document.getElementById('syncStatusText');
         if (textEl) textEl.textContent = message;
         if (dotEl) {
-          dotEl.className = 'w-2.5 h-2.5 rounded-full shrink-0';
           if (mode === 'live') {
-            dotEl.classList.add('bg-emerald-500');
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
           } else if (mode === 'error') {
-            dotEl.classList.add('bg-rose-500');
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
           } else {
-            dotEl.classList.add('bg-amber-400');
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
           }
         }
       }
 
-      // Retourne la référence Firestore publique associée au code d'espace partagé
       function getSpaceDocRef(spaceCode) {
-        if (!db) return null;
-        const safeCode = (spaceCode || 'VOYAGE-DUO').trim().toUpperCase() || 'VOYAGE-DUO';
-        return doc(db, 'artifacts', appId, 'public', 'data', 'duo_spaces', safeCode);
+        if (!db || !spaceCode) return null;
+        return doc(db, 'artifacts', appId, 'public', 'data', 'duo_spaces', spaceCode);
       }
 
-      // Fusionne les données reçues depuis le cloud tout en conservant les préférences locales de l'appareil
-      function mergeRemoteSpaceData(remoteData) {
-        if (!remoteData || typeof remoteData !== 'object') return;
-
-        const remoteNotebooks =
-          Array.isArray(remoteData.notebooks) && remoteData.notebooks.length > 0
-            ? remoteData.notebooks
-            : state.notebooks;
-        const remoteExpenses = Array.isArray(remoteData.expenses)
-          ? remoteData.expenses
-          : state.expenses;
-
-        const activeExists = remoteNotebooks.some((n) => n.id === state.activeNotebookId);
-        const nextActiveId = activeExists
-          ? state.activeNotebookId
-          : remoteData.activeNotebookId &&
-              remoteNotebooks.some((n) => n.id === remoteData.activeNotebookId)
-            ? remoteData.activeNotebookId
-            : remoteNotebooks[0].id;
-
-        state.notebooks = remoteNotebooks;
-        state.expenses = remoteExpenses;
-        state.activeNotebookId = nextActiveId;
-
-        if (Array.isArray(remoteData.categoriesOrder)) {
-          state.categoriesOrder = normalizeCategoriesOrder(remoteData.categoriesOrder);
+      function mergeRemoteSpaceData(data) {
+        if (!data || typeof data !== 'object') return;
+        if (Array.isArray(data.notebooks) && data.notebooks.length > 0) {
+          state.notebooks = data.notebooks;
+          if (!state.notebooks.some((n) => n.id === state.activeNotebookId)) {
+            state.activeNotebookId =
+              data.activeNotebookId && state.notebooks.some((n) => n.id === data.activeNotebookId)
+                ? data.activeNotebookId
+                : state.notebooks[0].id;
+          }
         }
-        if (remoteData.currencyRates && typeof remoteData.currencyRates === 'object') {
-          state.currencyRates = {
-            ...state.currencyRates,
-            ...remoteData.currencyRates
-          };
+        if (Array.isArray(data.expenses)) {
+          state.expenses = data.expenses;
         }
-        if (typeof remoteData.lastCurrencyCode === 'string' && remoteData.lastCurrencyCode) {
-          state.lastCurrencyCode = remoteData.lastCurrencyCode;
+        if (Array.isArray(data.categoriesOrder)) {
+          state.categoriesOrder = normalizeCategoriesOrder(data.categoriesOrder);
+        }
+        if (data.currencyRates && typeof data.currencyRates === 'object') {
+          state.currencyRates = { ...state.currencyRates, ...data.currencyRates };
+        }
+        if (typeof data.lastCurrencyCode === 'string') {
+          state.lastCurrencyCode = data.lastCurrencyCode;
         }
       }
 
       // Sauvegarde l'état actuel des carnets et dépenses dans l'espace partagé
       async function persistStateToCloud() {
         if (isApplyingRemoteSnapshot) return;
-        if (!db || !currentUser) return;
+        if (!db || !currentUser) {
+          setSyncStatus(
+            `Espace ${state.spaceCode} • Non relié au cloud (vérifiez firebaseConfig)`,
+            'error'
+          );
+          return;
+        }
 
         const docRef = getSpaceDocRef(state.spaceCode);
         if (!docRef) return;
@@ -851,14 +847,14 @@
         } catch (err) {
           console.error('Erreur sauvegarde espace partagé:', err);
           setSyncStatus(
-            `Espace ${state.spaceCode} • Sauvegarde locale (hors ligne ou accès restreint)`,
+            `Espace ${state.spaceCode} • Erreur d'écriture (${err?.code || 'règles Firestore'})`,
             'error'
           );
         }
       }
 
       // Écoute les modifications en temps réel sur l'espace partagé actif
-      function subscribeToSpace(spaceCode) {
+      function subscribeToSpace(spaceCode, pushLocalIfMissing = false) {
         if (typeof unsubscribeSpaceDoc === 'function') {
           unsubscribeSpaceDoc();
           unsubscribeSpaceDoc = null;
@@ -866,8 +862,8 @@
 
         if (!db || !currentUser) {
           setSyncStatus(
-            `Espace actif : ${spaceCode} • Mode local`,
-            'local'
+            `Espace actif : ${spaceCode} • Configuration Firebase manquante sur GitHub`,
+            'error'
           );
           return;
         }
@@ -890,9 +886,14 @@
                   `Espace actif : ${spaceCode} • Synchronisé en direct`,
                   'live'
                 );
-              } else {
-                // Initialise l'espace partagé avec les carnets/dépenses actuels s'il n'existe pas encore
+              } else if (pushLocalIfMissing || hasUserEditedLocally) {
+                // Crée l'espace distant uniquement si l'utilisateur a réellement saisi des données
                 await persistStateToCloud();
+              } else {
+                setSyncStatus(
+                  `Espace ${spaceCode} prêt • Ajoutez un carnet pour initialiser`,
+                  'live'
+                );
               }
             } catch (err) {
               isApplyingRemoteSnapshot = false;
@@ -902,7 +903,7 @@
           (error) => {
             console.error('Erreur écoute espace partagé:', error);
             setSyncStatus(
-              `Espace ${spaceCode} • Synchro indisponible`,
+              `Espace ${spaceCode} • Synchro bloquée (${error?.code || 'vérifiez Firestore'})`,
               'error'
             );
           }
@@ -913,13 +914,13 @@
       async function initCloudSync() {
         const spaceInput = document.getElementById('syncSpaceInput');
         if (spaceInput) {
-          spaceInput.value = state.spaceCode;
+          spaceInput.value = getSavedSpaceCode();
         }
 
         if (!firebaseConfig) {
           setSyncStatus(
-            `Espace actif : ${state.spaceCode} • Aperçu local`,
-            'local'
+            `Mode hors ligne : collez votre firebaseConfig pour synchroniser GitHub Pages`,
+            'error'
           );
           return;
         }
@@ -937,11 +938,11 @@
 
           currentUser = auth.currentUser;
           if (!currentUser) {
-            setSyncStatus(`Espace actif : ${state.spaceCode} • Mode local`, 'local');
+            setSyncStatus(`Espace actif : ${state.spaceCode} • Connexion anonyme refusée`, 'error');
             return;
           }
 
-          // Vérifie d'abord si un document existe déjà pour l'espace actif
+          // Lit immédiatement l'espace existant avant d'activer l'écoute temps réel
           const initialDocRef = getSpaceDocRef(state.spaceCode);
           if (initialDocRef) {
             const existingSnap = await getDoc(initialDocRef);
@@ -953,11 +954,11 @@
             }
           }
 
-          subscribeToSpace(state.spaceCode);
+          subscribeToSpace(state.spaceCode, false);
         } catch (err) {
           console.error('Erreur initialisation synchronisation:', err);
           setSyncStatus(
-            `Espace actif : ${state.spaceCode} • Mode local`,
+            `Erreur Firebase : ${err?.code || 'vérifiez la configuration et les règles'}`,
             'error'
           );
         }
@@ -1441,12 +1442,30 @@
       }
 
       function renderAll() {
+        renderAddExpenseVisibility();
         renderNotebooks();
         renderCategorySelectAndOrderList();
         renderAuthorAndCurrencyControls();
         renderStats();
         renderExpensesList();
         renderCategoryStats();
+      }
+
+      function renderAddExpenseVisibility() {
+        const collapsible = document.getElementById('addExpenseCollapsible');
+        const chevron = document.getElementById('addExpenseChevron');
+        const btn = document.getElementById('btnToggleAddExpense');
+        if (!collapsible || !chevron || !btn) return;
+
+        if (state.addExpenseExpanded) {
+          collapsible.classList.remove('hidden');
+          chevron.classList.add('rotate-180');
+          btn.setAttribute('aria-expanded', 'true');
+        } else {
+          collapsible.classList.add('hidden');
+          chevron.classList.remove('rotate-180');
+          btn.setAttribute('aria-expanded', 'false');
+        }
       }
 
       function openEditNotebookPanel() {
@@ -1523,6 +1542,7 @@
           };
           state.notebooks.push(newNb);
           state.activeNotebookId = newNb.id;
+          hasUserEditedLocally = true;
           newNbForm.reset();
           newNbForm.classList.add('hidden');
           renderAll();
@@ -1571,6 +1591,7 @@
           activeNb.budget = budget;
           activeNb.memberA = memberA;
           activeNb.memberB = memberB;
+          hasUserEditedLocally = true;
 
           editSection.classList.add('hidden');
           renderAll();
@@ -1583,7 +1604,6 @@
           if (selectBtn) {
             state.activeNotebookId = selectBtn.getAttribute('data-select-nb');
             renderAll();
-            persistStateToCloud();
             return;
           }
 
@@ -1597,6 +1617,7 @@
             if (state.activeNotebookId === nbId) {
               state.activeNotebookId = state.notebooks[0].id;
             }
+            hasUserEditedLocally = true;
             renderAll();
             persistStateToCloud();
             showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
@@ -1647,6 +1668,7 @@
           };
 
           state.expenses.push(newExp);
+          hasUserEditedLocally = true;
           document.getElementById('expTitle').value = '';
           document.getElementById('expAmount').value = '';
           document.getElementById('expSpread').value = '1';
@@ -1750,6 +1772,7 @@
 
           undoSnapshot = JSON.parse(JSON.stringify(state));
           state.expenses = state.expenses.filter((item) => item.id !== expId);
+          hasUserEditedLocally = true;
           renderAll();
           persistStateToCloud();
           showToast(`Dépense « ${targetExp.title} » supprimée.`, true);
@@ -1760,26 +1783,17 @@
           renderExpensesList();
         });
 
+        document.getElementById('btnToggleAddExpense').addEventListener('click', () => {
+          state.addExpenseExpanded = !state.addExpenseExpanded;
+          renderAddExpenseVisibility();
+        });
+
         document.getElementById('btnToggleCategoryStats').addEventListener('click', () => {
           state.categoryStatsExpanded = !state.categoryStatsExpanded;
           renderCategoryStats();
         });
 
-        document.getElementById('toastUndoBtn').addEventListener('click', () => {
-          if (!undoSnapshot) return;
-          state = undoSnapshot;
-          undoSnapshot = null;
-          hideToast();
-          renderAll();
-          persistStateToCloud();
-          showToast('Action annulée.', false);
-        });
-
-        document.getElementById('toastCloseBtn').addEventListener('click', () => {
-          hideToast();
-        });
-
-        document.getElementById('syncSpaceForm').addEventListener('submit', (e) => {
+        document.getElementById('syncSpaceForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const clean = (document.getElementById('syncSpaceInput')?.value || '')
             .trim()
@@ -1788,7 +1802,26 @@
           if (!clean) return;
           state.spaceCode = clean;
           document.getElementById('syncSpaceInput').value = clean;
-          subscribeToSpace(clean);
+
+          // Charge d'abord les données existantes de ce code d'espace avant d'écouter
+          if (db && currentUser) {
+            try {
+              const targetRef = getSpaceDocRef(clean);
+              if (targetRef) {
+                const snap = await getDoc(targetRef);
+                if (snap.exists()) {
+                  isApplyingRemoteSnapshot = true;
+                  mergeRemoteSpaceData(snap.data());
+                  renderAll();
+                  isApplyingRemoteSnapshot = false;
+                }
+              }
+            } catch (err) {
+              console.error('Erreur chargement espace au clic Relier:', err);
+            }
+          }
+
+          subscribeToSpace(clean, hasUserEditedLocally);
           showToast(`Espace « ${clean} » relié.`, false);
         });
       }
@@ -1827,6 +1860,9 @@
 
       function initApp() {
         setupAppIcons();
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
         applyTheme();
         const expDateInput = document.getElementById('expDate');
         if (expDateInput && !expDateInput.value) {
