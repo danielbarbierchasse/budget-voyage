@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dépenses Duo" />
   <link id="dynamicManifestLink" rel="manifest" href="./manifest.json" />
-  <link id="dynamicFaviconLink" rel="icon" type="image/png" />
-  <link id="dynamicAppleIconLink" rel="apple-touch-icon" />
+  <link id="dynamicFaviconLink" rel="icon" type="image/png" href="./icon-192.png" />
+  <link id="dynamicAppleIconLink" rel="apple-touch-icon" href="./icon-192.png" />
   <title>Dépenses Duo — Suivi de budget &amp; voyage</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -986,10 +986,17 @@
           subscribeToSpace(state.spaceCode, false);
         } catch (err) {
           console.error('Erreur initialisation synchronisation:', err);
-          setSyncStatus(
-            `Erreur Firebase : ${err?.code || 'vérifiez la configuration et les règles'}`,
-            'error'
-          );
+          if (err?.code === 'permission-denied' || String(err?.message || '').includes('Missing or insufficient permissions')) {
+            setSyncStatus(
+              `Mode local • Permissions Firestore expirées (prolongez les règles dans Firebase)`,
+              'error'
+            );
+          } else {
+            setSyncStatus(
+              `Erreur Firebase : ${err?.code || 'vérifiez la configuration et les règles'}`,
+              'error'
+            );
+          }
         }
       }
 
