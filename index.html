@@ -29,6 +29,14 @@
     };
   </script>
   <style>
+    :root {
+      color-scheme: light;
+    }
+
+    :root.dark {
+      color-scheme: dark;
+    }
+
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
@@ -987,12 +995,15 @@
       function applyTheme() {
         const root = document.documentElement;
         const themeBtn = document.getElementById('btnToggleTheme');
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (state.theme === 'dark') {
           root.classList.add('dark');
           if (themeBtn) themeBtn.textContent = '☀️ Clair';
+          if (themeMeta) themeMeta.setAttribute('content', '#020617');
         } else {
           root.classList.remove('dark');
           if (themeBtn) themeBtn.textContent = '🌙 Sombre';
+          if (themeMeta) themeMeta.setAttribute('content', '#059669');
         }
       }
 
@@ -1559,6 +1570,11 @@
           if (!panel) return;
           const isHidden = panel.classList.toggle('hidden');
           btn.setAttribute('aria-expanded', String(!isHidden));
+        });
+
+        document.getElementById('btnToggleNotebooksSection').addEventListener('click', () => {
+          state.notebooksExpanded = !state.notebooksExpanded;
+          renderNotebooks();
         });
 
         document.getElementById('btnToggleTheme').addEventListener('click', () => {
