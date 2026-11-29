@@ -76,12 +76,12 @@
 
     .ps-input:focus {
       outline: none;
-      border-color: rgb(16, 185, 129);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+      border-color: rgb(220, 38, 38);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-100 via-emerald-50/40 to-teal-100/40 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-red-50/40 to-rose-100/35 dark:from-slate-950 dark:via-slate-900 dark:to-red-950/30 text-slate-900 dark:text-slate-100 transition-colors duration-200">
   <!-- Bandeau de notification avec bouton Annuler optionnel -->
   <div
     id="toastBanner"
@@ -95,7 +95,7 @@
         <button
           id="toastUndoBtn"
           type="button"
-          class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs px-3 py-1.5 transition"
+          class="hidden rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-extrabold text-xs px-3 py-1.5 transition"
         >
           Annuler
         </button>
@@ -116,7 +116,7 @@
     <header class="ps-card p-4 sm:p-6 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="space-y-1">
-          <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+          <div class="inline-flex items-center gap-2 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
             <span>✈</span>
             <span>Carnet de dépenses partagé</span>
           </div>
@@ -137,7 +137,7 @@
           <button
             id="btnToggleNewNotebook"
             type="button"
-            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
+            class="rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
           >
             + Nouveau carnet
           </button>
@@ -179,7 +179,7 @@
           />
           <button
             type="submit"
-            class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-500 dark:hover:bg-emerald-400 text-white dark:text-slate-950 px-3.5 py-1.5 text-xs font-extrabold transition"
+            class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-red-600 dark:hover:bg-red-500 text-white px-3.5 py-1.5 text-xs font-extrabold transition"
           >
             Relier
           </button>
@@ -253,7 +253,7 @@
           </button>
           <button
             type="submit"
-            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
+            class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
           >
             Enregistrer les modifications
           </button>
@@ -288,7 +288,7 @@
           <button
             id="btnToggleFutureExpenses"
             type="button"
-            class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold transition"
+            class="rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition"
           >
             Inclure futur
           </button>
@@ -350,7 +350,7 @@
           </button>
           <button
             type="submit"
-            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
+            class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
           >
             Créer le carnet
           </button>
@@ -384,7 +384,7 @@
             0 €
           </p>
           <span class="text-base sm:text-2xl font-extrabold text-slate-400 dark:text-slate-500">/</span>
-          <p id="statTodayInitialAvg" class="text-base sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <p id="statTodayInitialAvg" class="text-base sm:text-2xl font-extrabold text-slate-900 dark:text-white">
             —
           </p>
         </div>
@@ -400,7 +400,7 @@
         <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
           Moy. / Jour dépensé
         </p>
-        <p id="statAvgPerDay" class="text-lg sm:text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400 truncate">
+        <p id="statAvgPerDay" class="text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate">
           0 €
         </p>
         <p id="statAvgFormula" class="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -449,7 +449,7 @@
               <button
                 id="btnToggleCategoryOrder"
                 type="button"
-                class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline transition"
+                class="text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline transition"
               >
                 ⇅ Ordonner les catégories
               </button>
@@ -482,7 +482,7 @@
               1 devise = ? €
             </label>
             <input id="expRateToEur" type="number" step="any" min="0.00000001" value="1" class="ps-input" />
-            <p id="expEurPreview" class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mt-1 truncate">
+            <p id="expEurPreview" class="text-[10px] font-bold text-red-600 dark:text-red-400 mt-1 truncate">
               En euros : 0 €
             </p>
           </div>
@@ -511,7 +511,7 @@
           <div class="sm:col-span-2 lg:col-span-5 flex items-end justify-end">
             <button
               type="submit"
-              class="w-full sm:w-auto rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
+              class="w-full sm:w-auto rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
             >
               Enregistrer la dépense
             </button>
@@ -543,7 +543,7 @@
               <button
                 id="btnCloseCategoryOrder"
                 type="button"
-                class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
+                class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
               >
                 ✓ Fermer
               </button>
@@ -575,7 +575,7 @@
         </button>
 
         <div id="memberFilterGroup" class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-filter="all" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950">
+          <button type="button" data-filter="all" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-red-600 dark:text-white">
             Tous
           </button>
           <button id="filterMemberABtn" type="button" data-filter="memberA" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
@@ -1022,7 +1022,7 @@
         } else {
           root.classList.remove('dark');
           if (themeBtn) themeBtn.textContent = '🌙 Sombre';
-          if (themeMeta) themeMeta.setAttribute('content', '#059669');
+          if (themeMeta) themeMeta.setAttribute('content', '#dc2626');
         }
       }
 
@@ -1112,7 +1112,7 @@
 
         if (previewEl && activeNb) {
           previewEl.innerHTML = `
-            <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-600 text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm">
+            <div class="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm">
               <span>✈</span>
               <span>${escapeHtml(activeNb.name)}</span>
             </div>
@@ -1125,10 +1125,10 @@
         if (futureBtn) {
           if (state.includeFuture) {
             futureBtn.textContent = '✓ Futur inclus';
-            futureBtn.className = 'rounded-xl bg-emerald-600 text-white px-3 py-1 text-[11px] font-extrabold transition';
+            futureBtn.className = 'rounded-xl bg-red-600 text-white px-3 py-1 text-[11px] font-extrabold transition';
           } else {
             futureBtn.textContent = 'Inclure futur';
-            futureBtn.className = 'rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-[11px] font-extrabold transition';
+            futureBtn.className = 'rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition';
           }
         }
 
@@ -1236,7 +1236,7 @@
         document.querySelectorAll('#memberFilterGroup .filter-btn').forEach((btn) => {
           const f = btn.getAttribute('data-filter');
           if (f === state.memberFilter) {
-            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950';
+            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-red-600 dark:text-white';
           } else {
             btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
           }
@@ -1281,32 +1281,38 @@
 
         const today = todayIso();
         const allSlices = getDailySlicesForNotebook(activeNb.id);
+        const pastOrTodaySlices = allSlices.filter((s) => s.date <= today);
         const futureSlices = allSlices.filter((s) => s.date > today);
-        const futureTotal = futureSlices.reduce((sum, s) => sum + s.amount, 0);
-
-        const activeSlices = state.includeFuture
-          ? allSlices
-          : allSlices.filter((s) => s.date <= today);
+        const activeSlices = state.includeFuture ? allSlices : pastOrTodaySlices;
 
         const totalSpent = activeSlices.reduce((sum, s) => sum + s.amount, 0);
+        const futureTotal = futureSlices.reduce((sum, s) => sum + s.amount, 0);
         const todaySpent = allSlices
           .filter((s) => s.date === today)
           .reduce((sum, s) => sum + s.amount, 0);
 
-        const distinctSpentDays = new Set(activeSlices.map((s) => s.date)).size;
+        const distinctSpentDays = new Set(
+          activeSlices.filter((s) => s.amount > 0).map((s) => s.date)
+        ).size;
         const avgPerSpentDay = distinctSpentDays > 0 ? totalSpent / distinctSpentDays : 0;
 
-        const budget = Number(activeNb.budget) || 0;
+        const budget = Math.max(0, Number(activeNb.budget) || 0);
         const totalTripDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
         const initialDailyTarget = budget > 0 && totalTripDays > 0 ? budget / totalTripDays : 0;
 
-        document.getElementById('statTotal').textContent = formatEuro(totalSpent);
+        const totalEl = document.getElementById('statTotal');
+        totalEl.textContent = formatEuro(totalSpent);
         const budgetMetaEl = document.getElementById('statBudgetMeta');
         if (budget > 0) {
           const pct = Math.round((totalSpent / budget) * 100);
           budgetMetaEl.textContent = `Sur ${formatEuro(budget)} (${pct} % du budget)`;
+          totalEl.className =
+            totalSpent > budget
+              ? 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate'
+              : 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
         } else {
           budgetMetaEl.textContent = 'Aucun budget total défini';
+          totalEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
         }
 
         const futureBadgeEl = document.getElementById('statFutureBadge');
@@ -1318,42 +1324,65 @@
           futureBadgeEl.textContent = '';
         }
 
-        document.getElementById('statToday').textContent = formatEuro(todaySpent);
+        const todayEl = document.getElementById('statToday');
+        todayEl.textContent = formatEuro(todaySpent);
         const todayInitEl = document.getElementById('statTodayInitialAvg');
         const todayDeltaEl = document.getElementById('statTodayDelta');
         if (initialDailyTarget > 0) {
           todayInitEl.textContent = formatEuro(initialDailyTarget);
           const diffToday = todaySpent - initialDailyTarget;
-          if (Math.abs(diffToday) < 0.01) {
-            todayDeltaEl.textContent = 'Pile dans la cible journalière initiale';
-          } else if (diffToday < 0) {
-            todayDeltaEl.textContent = `${formatEuro(Math.abs(diffToday))} de marge restante aujourd'hui`;
-          } else {
+          if (diffToday > 0.01) {
+            todayEl.className = 'text-lg sm:text-2xl font-extrabold text-red-600 dark:text-red-400';
+            todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-bold text-red-600 dark:text-red-400 mt-0.5 truncate';
             todayDeltaEl.textContent = `+ ${formatEuro(diffToday)} au-dessus de la cible du jour`;
+          } else {
+            todayEl.className = 'text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white';
+            todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate';
+            todayDeltaEl.textContent =
+              Math.abs(diffToday) < 0.01
+                ? 'Pile dans la cible journalière initiale'
+                : `${formatEuro(Math.abs(diffToday))} de marge restante aujourd'hui`;
           }
         } else {
+          todayEl.className = 'text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white';
           todayInitEl.textContent = '—';
+          todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate';
           todayDeltaEl.textContent = `Date du jour : ${formatShortFrDate(today)}`;
         }
 
-        document.getElementById('statAvgPerDay').textContent = formatEuro(avgPerSpentDay);
+        const avgPerDayEl = document.getElementById('statAvgPerDay');
+        avgPerDayEl.textContent = formatEuro(avgPerSpentDay);
+        if (initialDailyTarget > 0 && distinctSpentDays > 0 && avgPerSpentDay > initialDailyTarget) {
+          avgPerDayEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate';
+        } else {
+          avgPerDayEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
+        }
         document.getElementById('statAvgFormula').textContent = `${formatEuro(totalSpent)} / ${distinctSpentDays} jour${distinctSpentDays > 1 ? 's' : ''} dépensé${distinctSpentDays > 1 ? 's' : ''}`;
 
         const remValEl = document.getElementById('statRemainingValue');
         const remSubEl = document.getElementById('statRemainingDailyAvg');
         if (budget > 0) {
           const remainingBudget = budget - totalSpent;
+          const isOverBudget = remainingBudget < 0;
+          remValEl.className = isOverBudget
+            ? 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate'
+            : 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
           const effectiveStart = today > activeNb.startDate ? today : activeNb.startDate;
           const remainingDays = diffDaysInclusive(effectiveStart, activeNb.endDate);
           if (remainingDays > 0) {
             const newDailyAvg = remainingBudget / remainingDays;
             remValEl.textContent = formatEuro(newDailyAvg);
-            remSubEl.textContent = `Reste ${formatEuro(remainingBudget)} sur ${remainingDays} j restant${remainingDays > 1 ? 's' : ''}`;
+            remSubEl.textContent = isOverBudget
+              ? `Dépassement de ${formatEuro(Math.abs(remainingBudget))} (${remainingDays} j restant${remainingDays > 1 ? 's' : ''})`
+              : `Reste ${formatEuro(remainingBudget)} sur ${remainingDays} j restant${remainingDays > 1 ? 's' : ''}`;
           } else {
             remValEl.textContent = formatEuro(remainingBudget);
-            remSubEl.textContent = 'Séjour terminé • Solde final du budget';
+            remSubEl.textContent = isOverBudget
+              ? 'Séjour terminé • Budget dépassé'
+              : 'Séjour terminé • Solde final positif';
           }
         } else {
+          remValEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
           remValEl.textContent = '—';
           remSubEl.textContent = 'Définissez un budget pour voir le reste';
         }
@@ -1409,12 +1438,12 @@
               exp.author === 'memberB' ? activeNb.memberB || 'Duo' : activeNb.memberA || 'Moi';
             const payerBadgeClass =
               exp.author === 'memberB'
-                ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                : 'bg-red-500/15 text-red-700 dark:text-red-300';
             const spreadDays = Math.max(1, Number(exp.spreadDays) || 1);
             const spreadBadge =
               spreadDays > 1
-                ? `<span class="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold">Étali sur ${spreadDays} j (${formatEuro(exp.amount / spreadDays)}/j)</span>`
+                ? `<span class="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold">Étalé sur ${spreadDays} j (${formatEuro(exp.amount / spreadDays)}/j)</span>`
                 : '';
             const futureTag =
               exp.date > today
@@ -1426,7 +1455,7 @@
                 : '';
 
             return `
-              <article class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 px-3.5 py-3 hover:border-emerald-400/60 transition">
+              <article class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 px-3.5 py-3 hover:border-red-400/60 transition">
                 <div class="min-w-0 space-y-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHtml(exp.category)}</span>
@@ -1513,7 +1542,7 @@
                   <span>${formatEuro(amount)} (${pct} %)</span>
                 </div>
                 <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
+                  <div class="h-full rounded-full bg-red-500" style="width: ${pct}%"></div>
                 </div>
               </div>
             `;
@@ -1949,8 +1978,8 @@
           if (!ctx) return;
 
           const grad = ctx.createLinearGradient(0, 0, 192, 192);
-          grad.addColorStop(0, '#10b981');
-          grad.addColorStop(1, '#047857');
+          grad.addColorStop(0, '#ef4444');
+          grad.addColorStop(1, '#991b1b');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.roundRect(0, 0, 192, 192, 42);
