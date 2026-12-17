@@ -51,9 +51,9 @@
     }
 
     .dark .ps-card {
-      background: rgba(15, 23, 42, 0.88);
-      border-color: rgba(51, 65, 85, 0.8);
-      box-shadow: 0 10px 25px -12px rgba(0, 0, 0, 0.45);
+      background: #131822;
+      border-color: rgba(51, 65, 85, 0.75);
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65);
     }
 
     .ps-input {
@@ -81,7 +81,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-100 via-red-50/40 to-rose-100/35 dark:from-slate-950 dark:via-slate-900 dark:to-red-950/30 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+<body class="min-h-screen bg-gradient-to-br from-slate-100 via-red-50/40 to-rose-100/35 dark:from-[#090c11] dark:via-[#0d1118] dark:to-[#160b0e] text-slate-900 dark:text-slate-100 transition-colors duration-200">
   <!-- Bandeau de notification avec bouton Annuler optionnel -->
   <div
     id="toastBanner"
@@ -150,6 +150,26 @@
             <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
             <span>Relier</span>
           </button>
+          <button
+            id="btnExportJson"
+            type="button"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+          >
+            ⬇ Export JSON
+          </button>
+          <button
+            id="btnImportJson"
+            type="button"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
+          >
+            ⬆ Import JSON
+          </button>
+          <input
+            id="importJsonFileInput"
+            type="file"
+            accept=".json,application/json"
+            class="hidden"
+          />
           <button
             id="btnToggleTheme"
             type="button"
@@ -285,13 +305,15 @@
           <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
             Autres voyages &amp; options d'affichage
           </span>
-          <button
-            id="btnToggleFutureExpenses"
-            type="button"
-            class="rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition"
-          >
-            Inclure futur
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              id="btnToggleFutureExpenses"
+              type="button"
+              class="rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition"
+            >
+              Inclure futur
+            </button>
+          </div>
         </div>
         <div id="notebooksList" class="flex flex-wrap gap-2"></div>
       </div>
@@ -1591,6 +1613,122 @@
         section.classList.remove('hidden');
       }
 
+      // Exporte l'intégralité des carnets, dépenses et préférences au format JSON
+      function exportDataToJson() {
+        try {
+          const payload = {
+            app: 'Dépenses Duo',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            spaceCode: state.spaceCode,
+            activeNotebookId: state.activeNotebookId,
+            notebooks: state.notebooks,
+            expenses: state.expenses,
+            categoriesOrder: normalizeCategoriesOrder(state.categoriesOrder),
+            currencyRates: state.currencyRates || {},
+            lastCurrencyCode: state.lastCurrencyCode || 'EUR'
+          };
+
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeSpace = (state.spaceCode || 'VOYAGE-DUO').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+          a.href = url;
+          a.download = `depenses-duo-${safeSpace}-${todayIso()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Sauvegarde JSON téléchargée.', false);
+        } catch (err) {
+          console.error('Erreur export JSON:', err);
+          showToast('Impossible de générer le fichier JSON.', false);
+        }
+      }
+
+      // Importe une sauvegarde JSON (remplace ou fusionne proprement les carnets et dépenses)
+      async function importDataFromJsonFile(file) {
+        if (!file) return;
+        try {
+          const rawText = await file.text();
+          const parsed = JSON.parse(rawText);
+
+          if (!parsed || !Array.isArray(parsed.notebooks) || parsed.notebooks.length === 0) {
+            showToast('Fichier JSON invalide : aucun carnet trouvé.', false);
+            return;
+          }
+
+          undoSnapshot = JSON.parse(JSON.stringify(state));
+
+          const validNotebooks = parsed.notebooks
+            .filter((nb) => nb && typeof nb === 'object' && nb.name)
+            .map((nb, idx) => ({
+              id: String(nb.id || generateId(`nb_${idx}`)),
+              name: String(nb.name).trim(),
+              startDate: String(nb.startDate || todayIso()),
+              endDate: String(nb.endDate || addDaysIso(todayIso(), 6)),
+              budget: Math.max(0, Number(nb.budget) || 0),
+              memberA: String(nb.memberA || 'Moi').trim() || 'Moi',
+              memberB: String(nb.memberB || 'Duo').trim() || 'Duo'
+            }));
+
+          if (validNotebooks.length === 0) {
+            showToast('Aucun carnet exploitable dans ce fichier JSON.', false);
+            return;
+          }
+
+          const allowedNbIds = new Set(validNotebooks.map((n) => n.id));
+          const validExpenses = Array.isArray(parsed.expenses)
+            ? parsed.expenses
+                .filter((exp) => exp && typeof exp === 'object' && allowedNbIds.has(String(exp.notebookId || '')))
+                .map((exp, idx) => ({
+                  id: String(exp.id || generateId(`exp_${idx}`)),
+                  notebookId: String(exp.notebookId),
+                  category: String(exp.category || DEFAULT_CATEGORIES[0]),
+                  title: String(exp.title || 'Dépense').trim() || 'Dépense',
+                  amount: Math.max(0, Number(exp.amount) || 0),
+                  originalAmount:
+                    exp.originalAmount !== undefined ? Number(exp.originalAmount) : Number(exp.amount) || 0,
+                  originalCurrency: String(exp.originalCurrency || 'EUR'),
+                  exchangeRate: Number(exp.exchangeRate) > 0 ? Number(exp.exchangeRate) : 1,
+                  spreadDays: Math.min(60, Math.max(1, parseInt(exp.spreadDays, 10) || 1)),
+                  author: exp.author === 'memberB' ? 'memberB' : 'memberA',
+                  date: String(exp.date || todayIso()),
+                  createdAt: Number(exp.createdAt) || Date.now() + idx
+                }))
+            : [];
+
+          state.notebooks = validNotebooks;
+          state.activeNotebookId =
+            parsed.activeNotebookId && allowedNbIds.has(String(parsed.activeNotebookId))
+              ? String(parsed.activeNotebookId)
+              : validNotebooks[0].id;
+          state.expenses = validExpenses;
+
+          if (Array.isArray(parsed.categoriesOrder)) {
+            state.categoriesOrder = normalizeCategoriesOrder(parsed.categoriesOrder);
+          }
+          if (parsed.currencyRates && typeof parsed.currencyRates === 'object') {
+            state.currencyRates = { ...state.currencyRates, ...parsed.currencyRates };
+          }
+          if (typeof parsed.lastCurrencyCode === 'string') {
+            state.lastCurrencyCode = parsed.lastCurrencyCode;
+          }
+
+          hasUserEditedLocally = true;
+          renderAll();
+          await persistStateToCloud();
+          showToast(
+            `Import réussi : ${validNotebooks.length} carnet(s) et ${validExpenses.length} dépense(s).`,
+            true
+          );
+        } catch (err) {
+          console.error('Erreur import JSON:', err);
+          showToast('Erreur de lecture du fichier JSON.', false);
+        }
+      }
+
       function bindEvents() {
         document.getElementById('toastCloseBtn').addEventListener('click', () => {
           hideToast();
@@ -1643,22 +1781,38 @@
           );
         });
 
-        const newNbForm = document.getElementById('newNotebookForm');
-        document.getElementById('btnToggleNewNotebook').addEventListener('click', () => {
-          newNbForm.classList.toggle('hidden');
-          if (!newNbForm.classList.contains('hidden')) {
-            const startEl = document.getElementById('nbStartInput');
-            const endEl = document.getElementById('nbEndInput');
-            if (!startEl.value) startEl.value = todayIso();
-            if (!endEl.value) endEl.value = addDaysIso(todayIso(), 6);
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          exportDataToJson();
+        });
+
+        const importFileInput = document.getElementById('importJsonFileInput');
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          importFileInput.value = '';
+          importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', (e) => {
+          const selectedFile = e.target?.files?.[0];
+          if (selectedFile) {
+            importDataFromJsonFile(selectedFile);
           }
         });
 
-        document.getElementById('btnCancelNewNotebook').addEventListener('click', () => {
-          newNbForm.classList.add('hidden');
+        const newNbForm = document.getElementById('newNotebookForm');
+        document.getElementById('btnToggleNewNotebook').addEventListener('click', () => {
+          if (!newNbForm) return;
+          if (!state.notebooksExpanded) {
+            state.notebooksExpanded = true;
+            renderNotebooks();
+          }
+          newNbForm.classList.toggle('hidden');
         });
 
-        newNbForm.addEventListener('submit', (e) => {
+        document.getElementById('btnCancelNewNotebook').addEventListener('click', () => {
+          if (newNbForm) newNbForm.classList.add('hidden');
+        });
+
+        if (newNbForm) newNbForm.addEventListener('submit', (e) => {
           e.preventDefault();
           const name = document.getElementById('nbNameInput').value.trim();
           const startDate = document.getElementById('nbStartInput').value;
