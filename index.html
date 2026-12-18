@@ -111,6 +111,40 @@
     </div>
   </div>
 
+  <!-- Fenêtre modale de confirmation de suppression d'un voyage -->
+  <div
+    id="deleteNotebookModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteNotebookModalTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+  >
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-700 p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="deleteNotebookModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">
+          Supprimer ce voyage ?
+        </h3>
+        <p id="deleteNotebookModalMessage" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          id="btnCancelDeleteNotebook"
+          type="button"
+          class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+        >
+          Annuler
+        </button>
+        <button
+          id="btnConfirmDeleteNotebook"
+          type="button"
+          class="rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white px-4 py-2 text-xs sm:text-sm font-extrabold shadow-sm transition"
+        >
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5">
     <!-- En-tête principal -->
     <header class="ps-card p-4 sm:p-6 space-y-4">
@@ -812,6 +846,29 @@
 
       let undoSnapshot = null;
       let toastTimeoutId = null;
+      let pendingDeleteNotebookId = null;
+
+      // Ouvre la fenêtre de confirmation avant de supprimer un carnet
+      function openDeleteNotebookModal(nbId) {
+        const targetNb = state.notebooks.find((n) => n.id === nbId);
+        const modal = document.getElementById('deleteNotebookModal');
+        const msgEl = document.getElementById('deleteNotebookModalMessage');
+        if (!targetNb || !modal || !msgEl) return;
+
+        pendingDeleteNotebookId = nbId;
+        msgEl.textContent = `Voulez-vous vraiment supprimer le voyage « ${targetNb.name} » ? Toutes ses dépenses associées seront retirées.`;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      // Ferme la fenêtre de confirmation de suppression
+      function closeDeleteNotebookModal() {
+        const modal = document.getElementById('deleteNotebookModal');
+        pendingDeleteNotebookId = null;
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
 
       // Mémorise le dernier code d'espace saisi sur cet appareil (en mémoire de session)
       function getSavedSpaceCode() {
@@ -1908,18 +1965,40 @@
           const deleteBtn = e.target.closest('[data-delete-nb]');
           if (deleteBtn && state.notebooks.length > 1) {
             const nbId = deleteBtn.getAttribute('data-delete-nb');
-            const targetNb = state.notebooks.find((n) => n.id === nbId);
-            undoSnapshot = JSON.parse(JSON.stringify(state));
-            state.notebooks = state.notebooks.filter((n) => n.id !== nbId);
-            state.expenses = state.expenses.filter((exp) => exp.notebookId !== nbId);
-            if (state.activeNotebookId === nbId) {
-              state.activeNotebookId = state.notebooks[0].id;
-            }
-            hasUserEditedLocally = true;
-            renderAll();
-            persistStateToCloud();
-            showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
+            openDeleteNotebookModal(nbId);
           }
+        });
+
+        const deleteNbModal = document.getElementById('deleteNotebookModal');
+        document.getElementById('btnCancelDeleteNotebook').addEventListener('click', () => {
+          closeDeleteNotebookModal();
+        });
+
+        deleteNbModal.addEventListener('click', (e) => {
+          if (e.target === deleteNbModal) {
+            closeDeleteNotebookModal();
+          }
+        });
+
+        document.getElementById('btnConfirmDeleteNotebook').addEventListener('click', () => {
+          if (!pendingDeleteNotebookId || state.notebooks.length <= 1) {
+            closeDeleteNotebookModal();
+            return;
+          }
+          const nbId = pendingDeleteNotebookId;
+          const targetNb = state.notebooks.find((n) => n.id === nbId);
+          closeDeleteNotebookModal();
+
+          undoSnapshot = JSON.parse(JSON.stringify(state));
+          state.notebooks = state.notebooks.filter((n) => n.id !== nbId);
+          state.expenses = state.expenses.filter((exp) => exp.notebookId !== nbId);
+          if (state.activeNotebookId === nbId) {
+            state.activeNotebookId = state.notebooks[0].id;
+          }
+          hasUserEditedLocally = true;
+          renderAll();
+          persistStateToCloud();
+          showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
         });
 
         document.getElementById('expenseForm').addEventListener('submit', (e) => {
