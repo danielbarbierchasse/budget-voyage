@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090c11" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dépenses Duo" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Dépenses Duo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -932,14 +938,62 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (Array.isArray(parsed.notebooks) && parsed.notebooks.length) {
-              state = parsed;
+              const sanitizedNotebooks = parsed.notebooks
+                .filter((nb) => nb && typeof nb === 'object')
+                .map((nb, idx) => ({
+                  id: String(nb.id || `nb-${Date.now()}-${idx}`),
+                  name: String(nb.name || `Voyage ${idx + 1}`),
+                  startDate: String(nb.startDate || getLocalTodayStr()),
+                  endDate: String(nb.endDate || getLocalTodayStr()),
+                  budget: Number.isFinite(Number(nb.budget)) && Number(nb.budget) > 0 ? Number(nb.budget) : 1000,
+                  expenses: Array.isArray(nb.expenses)
+                    ? nb.expenses
+                        .filter((ex) => ex && typeof ex === 'object')
+                        .map((ex, exIdx) => ({
+                          id: String(ex.id || `exp-${Date.now()}-${idx}-${exIdx}`),
+                          category: String(ex.category || '📦 Divers'),
+                          title: String(ex.title || 'Dépense'),
+                          amountEur: Number.isFinite(Number(ex.amountEur)) ? Number(ex.amountEur) : 0,
+                          author: ex.author === 'Claude' ? 'Claude' : 'Daniel',
+                          date: String(ex.date || getLocalTodayStr())
+                        }))
+                    : []
+                }));
+
+              if (!sanitizedNotebooks.length) {
+                showToast('Aucun carnet valide dans le JSON');
+                return;
+              }
+
+              const validColorKeys = Object.keys(CARD_COLOR_PRESETS);
+              const sanitizedColors = {};
+              if (parsed.cardColors && typeof parsed.cardColors === 'object') {
+                Object.entries(parsed.cardColors).forEach(([cardId, colorKey]) => {
+                  if (CARD_LABELS[cardId] && validColorKeys.includes(colorKey) && colorKey !== 'none') {
+                    sanitizedColors[cardId] = colorKey;
+                  }
+                });
+              }
+
+              const activeExists = sanitizedNotebooks.some((n) => n.id === parsed.activeNotebookId);
+              state = {
+                theme: parsed.theme === 'light' ? 'light' : 'dark',
+                cardColors: sanitizedColors,
+                activeNotebookId: activeExists ? parsed.activeNotebookId : sanitizedNotebooks[0].id,
+                notebooks: sanitizedNotebooks
+              };
+
               saveState();
               applyTheme();
               renderAll();
               showToast('Import JSON réussi');
+            } else {
+              showToast('Format JSON non reconnu');
             }
           } catch (err) {
             showToast('Fichier JSON invalide');
+          } finally {
+            e.target.value = '';
           }
         };
         reader.readAsText(file);
@@ -948,6 +1002,12 @@
       document.getElementById('toastCloseBtn').addEventListener('click', () => {
         document.getElementById('toastBanner').classList.add('hidden');
       });
+
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
 
       applyTheme();
       renderAll();
