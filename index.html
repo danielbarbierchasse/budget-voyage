@@ -38,7 +38,7 @@
       transition: background 0.2s ease, border-color 0.2s ease;
     }
     .dark .ps-card {
-      background: #131822;
+      background-color: #131822;
       border-color: rgba(148, 163, 184, 0.16);
       box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.65);
     }
@@ -398,12 +398,21 @@
     }
 
     function applyCardColors() {
-      const isDark = state.theme === 'dark';
+      const isDark = document.documentElement.classList.contains('dark');
       document.querySelectorAll('[data-card-id]').forEach((el) => {
         const id = el.getAttribute('data-card-id');
         const preset = CARD_COLOR_PRESETS[state.cardColors[id] || 'none'] || CARD_COLOR_PRESETS.none;
-        el.style.background = isDark ? preset.darkBg : preset.lightBg;
-        el.style.borderColor = preset.border || '';
+        const bg = isDark ? preset.darkBg : preset.lightBg;
+        if (bg) {
+          el.style.setProperty('background', bg, 'important');
+        } else {
+          el.style.removeProperty('background');
+        }
+        if (preset.border) {
+          el.style.setProperty('border-color', preset.border, 'important');
+        } else {
+          el.style.removeProperty('border-color');
+        }
         if (id !== 'header' && !el.querySelector(':scope > .card-edit-btn')) {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -419,11 +428,9 @@
       });
     }
 
-    function openCardColorModal(cardId) {
-      pendingColorCardId = cardId;
-      pendingColorChoice = state.cardColors[cardId] || 'none';
-      document.getElementById('cardColorModalSubtitle').textContent = CARD_LABELS[cardId] || cardId;
+    function renderCardColorSwatches() {
       const box = document.getElementById('cardColorSwatches');
+      if (!box) return;
       box.innerHTML = Object.entries(CARD_COLOR_PRESETS).map(([k, p]) => `
         <button type="button" data-color="${k}" title="${p.label}"
           class="w-9 h-9 rounded-full transition ${pendingColorChoice === k ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}"
@@ -432,9 +439,16 @@
       box.querySelectorAll('button').forEach((b) => {
         b.addEventListener('click', () => {
           pendingColorChoice = b.getAttribute('data-color');
-          openCardColorModal(cardId);
+          renderCardColorSwatches();
         });
       });
+    }
+
+    function openCardColorModal(cardId) {
+      pendingColorCardId = cardId;
+      pendingColorChoice = state.cardColors[cardId] || 'none';
+      document.getElementById('cardColorModalSubtitle').textContent = CARD_LABELS[cardId] || cardId;
+      renderCardColorSwatches();
       const m = document.getElementById('cardColorModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
