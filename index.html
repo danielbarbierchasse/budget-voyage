@@ -1,2260 +1,806 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#020617" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Dépenses Duo" />
-  <link id="dynamicManifestLink" rel="manifest" href="./manifest.json" />
-  <link id="dynamicFaviconLink" rel="icon" type="image/png" href="./icon-192.png" />
-  <link id="dynamicAppleIconLink" rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Dépenses Duo — Suivi de budget &amp; voyage</title>
+  <meta name="theme-color" content="#090c11" />
+  <title>Dépenses Duo</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    // Configuration Tailwind pour activer le thème sombre via la classe 'dark'
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      color-scheme: light;
+      --accent: #dc2626;
+      --accent-hover: #ef4444;
+      --accent-soft: rgba(220, 38, 38, 0.14);
+      --accent-border: rgba(220, 38, 38, 0.42);
     }
-
-    :root.dark {
-      color-scheme: dark;
-    }
-
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f2ed;
+      color: #0f172a;
+      overflow-x: hidden;
     }
-
+    .dark body {
+      background-color: #090c11;
+      color: #f1f5f9;
+    }
     .ps-card {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(226, 232, 240, 0.9);
-      border-radius: 1.25rem;
-      box-shadow: 0 10px 25px -12px rgba(15, 23, 42, 0.12);
+      position: relative;
+      border-radius: 1.5rem;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 10px 30px -15px rgba(15, 23, 42, 0.12);
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
-
     .dark .ps-card {
       background: #131822;
-      border-color: rgba(51, 65, 85, 0.75);
-      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65);
+      border-color: rgba(148, 163, 184, 0.16);
+      box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.65);
     }
-
-    .ps-input {
-      width: 100%;
-      border-radius: 0.85rem;
-      border: 1px solid rgb(203, 213, 225);
-      background-color: rgb(248, 250, 252);
-      padding: 0.65rem 0.8rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: rgb(15, 23, 42);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    .card-edit-btn {
+      position: absolute;
+      bottom: 0.7rem;
+      right: 0.85rem;
+      z-index: 15;
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.85);
+      opacity: 0.7;
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
-
-    .dark .ps-input {
-      border-color: rgb(51, 65, 85);
-      background-color: rgb(30, 41, 59);
-      color: rgb(248, 250, 252);
+    .dark .card-edit-btn {
+      background: rgba(15, 23, 42, 0.88);
+      border-color: rgba(148, 163, 184, 0.28);
     }
-
-    .ps-input:focus {
-      outline: none;
-      border-color: rgb(220, 38, 38);
-      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+    .ps-card:hover .card-edit-btn,
+    .card-edit-btn:focus-visible {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    .accent-btn {
+      background-color: var(--accent);
+      color: #fff;
+    }
+    .accent-btn:hover {
+      background-color: var(--accent-hover);
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-100 via-red-50/40 to-rose-100/35 dark:from-[#090c11] dark:via-[#0d1118] dark:to-[#160b0e] text-slate-900 dark:text-slate-100 transition-colors duration-200">
-  <!-- Bandeau de notification avec bouton Annuler optionnel -->
-  <div
-    id="toastBanner"
-    role="status"
-    aria-live="polite"
-    class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg hidden"
-  >
-    <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 shadow-xl border border-slate-700/80">
-      <p id="toastMessage" class="text-xs sm:text-sm font-semibold leading-snug"></p>
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          id="toastUndoBtn"
-          type="button"
-          class="hidden rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-extrabold text-xs px-3 py-1.5 transition"
-        >
-          Annuler
-        </button>
-        <button
-          id="toastCloseBtn"
-          type="button"
-          aria-label="Fermer la notification"
-          class="rounded-lg p-1 text-slate-300 hover:text-white hover:bg-slate-700/70 transition text-xs font-bold"
-        >
-          ✕
-        </button>
+<body class="min-h-screen antialiased">
+  <!-- Bandeau toast -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 rounded-2xl bg-slate-900 text-white border border-slate-700 px-4 py-2.5 text-xs font-bold shadow-2xl">
+    <span id="toastMessage"></span>
+    <button id="toastCloseBtn" type="button" class="text-slate-400 hover:text-white">✕</button>
+  </div>
+
+  <!-- Modale couleur de carte -->
+  <div id="cardColorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-700 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">✏️ Couleur de la fenêtre</h3>
+        <button id="btnCloseCardColorModal" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <p id="cardColorModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <div id="cardColorSwatches" class="flex flex-wrap gap-2.5 py-1"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelCardColor" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold">Annuler</button>
+        <button id="btnSaveCardColor" type="button" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Enregistrer</button>
       </div>
     </div>
   </div>
 
-  <!-- Fenêtre modale de confirmation de suppression d'un voyage -->
-  <div
-    id="deleteNotebookModal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="deleteNotebookModalTitle"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
-  >
-    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-700 p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="space-y-1.5">
-        <h3 id="deleteNotebookModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white">
-          Supprimer ce voyage ?
-        </h3>
-        <p id="deleteNotebookModalMessage" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+  <!-- Modale nouveau / modifier carnet -->
+  <div id="notebookModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-700 p-5 space-y-4 shadow-2xl">
+      <h3 id="notebookModalTitle" class="text-base font-extrabold">Nouveau carnet</h3>
+      <form id="notebookForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Nom du voyage</label>
+          <input id="nbName" type="text" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Début</label>
+            <input id="nbStart" type="date" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Fin</label>
+            <input id="nbEnd" type="date" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Budget total (€)</label>
+          <input id="nbBudget" type="number" step="any" min="1" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btnCancelNotebookModal" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold">Annuler</button>
+          <button type="submit" class="accent-btn rounded-xl px-4 py-2 text-xs font-extrabold">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modale confirmation suppression -->
+  <div id="deleteNotebookModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#131822] border border-slate-200 dark:border-slate-700 p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-extrabold">Supprimer le carnet</h3>
+      <p id="deleteNotebookMessage" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDeleteNotebook" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold">Annuler</button>
+        <button id="btnConfirmDeleteNotebook" type="button" class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-4 py-2 text-xs font-extrabold">Supprimer</button>
       </div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button
-          id="btnCancelDeleteNotebook"
-          type="button"
-          class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-        >
-          Annuler
-        </button>
-        <button
-          id="btnConfirmDeleteNotebook"
-          type="button"
-          class="rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white px-4 py-2 text-xs sm:text-sm font-extrabold shadow-sm transition"
-        >
-          Supprimer
-        </button>
+    </div>
+  </div>
+
+  <!-- Modale confirmation suppression dépense -->
+  <div id="deleteExpenseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-[#131822] border border-red-500/40 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center gap-2 text-amber-400">
+        <span>⚠️</span>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Supprimer la dépense</h3>
+      </div>
+      <p id="deleteExpenseMessage" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelDeleteExpense" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-bold">Annuler</button>
+        <button id="btnConfirmDeleteExpense" type="button" class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-4 py-2 text-xs font-extrabold">Supprimer</button>
       </div>
     </div>
   </div>
 
   <div class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5">
-    <!-- En-tête principal -->
-    <header class="ps-card p-4 sm:p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <!-- En-tête -->
+    <header data-card-id="header" class="ps-card p-4 sm:p-5 space-y-3">
+      <div class="flex items-start justify-between gap-3">
         <div class="space-y-1">
-          <div class="inline-flex items-center gap-2 rounded-full bg-red-500/15 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
-            <span>✈</span>
-            <span>Carnet de dépenses partagé</span>
-          </div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-            Dépenses Duo
-          </h1>
-          <p id="activeNotebookDates" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium"></p>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider">
+            ✈️ Carnet de dépenses partagé
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Dépenses Duo</h1>
+          <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400"></p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="btnEditActiveNotebook"
-            type="button"
-            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-          >
-            ✎ Modifier le carnet
-          </button>
-          <button
-            id="btnToggleNewNotebook"
-            type="button"
-            class="rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white text-xs sm:text-sm font-bold px-3.5 py-2.5 shadow-sm transition"
-          >
-            + Nouveau carnet
-          </button>
-          <button
-            id="btnToggleRelierPanel"
-            type="button"
-            aria-expanded="false"
-            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-          >
-            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <span>Relier</span>
-          </button>
-          <button
-            id="btnExportJson"
-            type="button"
-            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-          >
-            ⬇ Export JSON
-          </button>
-          <button
-            id="btnImportJson"
-            type="button"
-            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-          >
-            ⬆ Import JSON
-          </button>
-          <input
-            id="importJsonFileInput"
-            type="file"
-            accept=".json,application/json"
-            class="hidden"
-          />
-          <button
-            id="btnToggleTheme"
-            type="button"
-            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold px-3.5 py-2.5 transition"
-          >
-            ☀️ Clair
-          </button>
+        <div class="flex items-center gap-2">
+          <button id="btnEditHeaderCard" type="button" title="Couleur de l'en-tête" class="w-9 h-9 rounded-full border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-sm">✏️</button>
+          <button id="btnToggleSettingsPanel" type="button" title="Paramètres" aria-label="Paramètres" class="w-9 h-9 rounded-full border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-sm">⚙️</button>
         </div>
       </div>
 
-      <!-- Zone repliable de liaison d'espace partagé intégrée à la première carte -->
-      <div
-        id="relierPanel"
-        class="hidden pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-      >
-        <p id="syncStatusText" class="text-xs font-semibold text-slate-600 dark:text-slate-300">
-          Connexion à l'espace partagé...
-        </p>
-        <form id="syncSpaceForm" class="flex items-center gap-2 shrink-0">
-          <label for="syncSpaceInput" class="sr-only">Code d'espace partagé</label>
-          <input
-            id="syncSpaceInput"
-            type="text"
-            value="VOYAGE-DUO"
-            placeholder="Ex. VOYAGE-DUO"
-            class="ps-input !py-1.5 !px-3 !text-xs font-bold uppercase w-36 sm:w-44"
-          />
-          <button
-            type="submit"
-            class="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-red-600 dark:hover:bg-red-500 text-white px-3.5 py-1.5 text-xs font-extrabold transition"
-          >
-            Relier
-          </button>
-        </form>
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Local actif
+        </span>
+        <button id="btnOpenNewNotebook" type="button" class="accent-btn rounded-xl px-3.5 py-2 text-xs font-extrabold">+ Nouveau carnet</button>
+      </div>
+
+      <!-- Panneau paramètres (roue dentée) -->
+      <div id="settingsPanel" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+        <button id="btnToggleTheme" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">☀️ Clair</button>
+        <button id="btnEditActiveNotebook" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">Modifier le carnet</button>
+        <button id="btnExportJson" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">Export JSON</button>
+        <label class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold cursor-pointer">
+          Import JSON <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+        </label>
       </div>
     </header>
 
-    <!-- Formulaire d'édition du carnet actif -->
-    <section id="editNotebookSection" class="ps-card p-4 sm:p-6 hidden space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-sm sm:text-base font-extrabold">Modifier le carnet actif</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Ajustez le nom, les dates, le budget ou les noms des participants.
-          </p>
-        </div>
-        <button
-          id="btnCloseEditNotebook"
-          type="button"
-          aria-label="Fermer l'édition du carnet"
-          class="rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-        >
-          ✕
-        </button>
+    <!-- Mes carnets (repliable : voyage actif visible, autres via flèche en haut à droite) -->
+    <section data-card-id="notebooks" class="ps-card p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mes carnets</h2>
+        <button id="btnToggleNotebooksList" type="button" class="rounded-xl border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-xs font-bold" aria-expanded="false">⌄</button>
       </div>
-
-      <form id="editNotebookForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="lg:col-span-2">
-          <label for="editNbNameInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Nom du carnet / voyage
-          </label>
-          <input id="editNbNameInput" type="text" required class="ps-input" />
-        </div>
-        <div>
-          <label for="editNbStartInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Date de début
-          </label>
-          <input id="editNbStartInput" type="date" required class="ps-input" />
-        </div>
-        <div>
-          <label for="editNbEndInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Date de fin
-          </label>
-          <input id="editNbEndInput" type="date" required class="ps-input" />
-        </div>
-        <div>
-          <label for="editNbBudgetInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Budget total (€)
-          </label>
-          <input id="editNbBudgetInput" type="number" min="0" step="1" class="ps-input" />
-        </div>
-        <div>
-          <label for="editNbMemberAInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Personne 1
-          </label>
-          <input id="editNbMemberAInput" type="text" required class="ps-input" />
-        </div>
-        <div>
-          <label for="editNbMemberBInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Personne 2
-          </label>
-          <input id="editNbMemberBInput" type="text" required class="ps-input" />
-        </div>
-        <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end gap-2">
-          <button
-            id="btnCancelEditNotebook"
-            type="button"
-            class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          >
-            Annuler
-          </button>
-          <button
-            type="submit"
-            class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
-          >
-            Enregistrer les modifications
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Sélecteur de carnets (repliable : affiche le voyage actif par défaut) -->
-    <section class="ps-card p-4 sm:p-5 space-y-3">
-      <button
-        id="btnToggleNotebooksSection"
-        type="button"
-        aria-expanded="false"
-        class="w-full flex flex-wrap items-center justify-between gap-2 text-left group"
-      >
-        <div class="flex items-center gap-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Mes carnets
-          </h2>
-          <span id="notebooksCountLabel" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
-        </div>
-        <span id="notebooksChevron" class="text-xs font-bold text-slate-400 transition-transform">⌄</span>
-      </button>
-
-      <div id="activeNotebookPreview" class="flex flex-wrap items-center justify-between gap-2"></div>
-
-      <div id="notebooksCollapsible" class="hidden pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            Autres voyages &amp; options d'affichage
-          </span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
-              id="btnToggleFutureExpenses"
-              type="button"
-              class="rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition"
-            >
-              Inclure futur
-            </button>
-          </div>
-        </div>
-        <div id="notebooksList" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Formulaire de création d'un nouveau carnet -->
-      <form id="newNotebookForm" class="hidden pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div class="lg:col-span-2">
-          <label for="nbNameInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Nom du carnet / voyage
-          </label>
-          <input
-            id="nbNameInput"
-            type="text"
-            required
-            placeholder="Ex. Roadtrip Islande"
-            class="ps-input"
-          />
-        </div>
-        <div>
-          <label for="nbStartInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Date de début
-          </label>
-          <input id="nbStartInput" type="date" required class="ps-input" />
-        </div>
-        <div>
-          <label for="nbEndInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Date de fin
-          </label>
-          <input id="nbEndInput" type="date" required class="ps-input" />
-        </div>
-        <div>
-          <label for="nbBudgetInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Budget total (€)
-          </label>
-          <input id="nbBudgetInput" type="number" min="0" step="1" placeholder="1500" class="ps-input" />
-        </div>
-        <div>
-          <label for="nbMemberAInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Personne 1
-          </label>
-          <input id="nbMemberAInput" type="text" value="Moi" class="ps-input" />
-        </div>
-        <div>
-          <label for="nbMemberBInput" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-            Personne 2
-          </label>
-          <input id="nbMemberBInput" type="text" value="Duo" class="ps-input" />
-        </div>
-        <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end gap-2">
-          <button
-            id="btnCancelNewNotebook"
-            type="button"
-            class="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          >
-            Annuler
-          </button>
-          <button
-            type="submit"
-            class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 text-xs sm:text-sm font-extrabold shadow-sm transition"
-          >
-            Créer le carnet
-          </button>
-        </div>
-      </form>
+      <div id="activeNotebookCard" class="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between gap-3"></div>
+      <div id="otherNotebooksList" class="hidden space-y-2 pt-1"></div>
     </section>
 
     <!-- 4 Tuiles de synthèse -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-      <div class="ps-card p-3 sm:p-4 min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-          Total dépensé
-        </p>
-        <p id="statTotal" class="text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate">
-          0 €
-        </p>
-        <p id="statBudgetMeta" class="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-          Sans budget prévisionnel
-        </p>
-        <div class="mt-1 flex items-center justify-between gap-1.5">
-          <span id="statFutureBadge" class="text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-amber-400 truncate"></span>
-        </div>
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div data-card-id="statTotal" class="ps-card p-4 pb-10">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total dépensé</p>
+        <p id="statTotalValue" class="text-2xl font-black mt-1">0 €</p>
+        <p id="statTotalSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
       </div>
-
-      <div class="ps-card p-3 sm:p-4 min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-          Aujourd'hui / moy. initiale
-        </p>
-        <div class="flex items-baseline flex-wrap gap-x-1 gap-y-0.5 mt-1">
-          <p id="statToday" class="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-            0 €
-          </p>
-          <span class="text-base sm:text-2xl font-extrabold text-slate-400 dark:text-slate-500">/</span>
-          <p id="statTodayInitialAvg" class="text-base sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-            —
-          </p>
-        </div>
-        <p id="statTodayMeta" class="text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-          Dépensé aujourd'hui / cible initiale
-        </p>
-        <p id="statTodayDelta" class="text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-          Aujourd'hui
-        </p>
+      <div data-card-id="statToday" class="ps-card p-4 pb-10">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aujourd'hui / moy. initiale</p>
+        <p id="statTodayValue" class="text-2xl font-black mt-1">0 € / 75 €</p>
+        <p id="statTodaySub" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
       </div>
-
-      <div class="ps-card p-3 sm:p-4 min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-          Moy. / Jour dépensé
-        </p>
-        <p id="statAvgPerDay" class="text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate">
-          0 €
-        </p>
-        <p id="statAvgFormula" class="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-          0 € / 0 jour dépensé
-        </p>
+      <div data-card-id="statAvg" class="ps-card p-4 pb-10">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Moy. / Jour dépensé</p>
+        <p id="statAvgValue" class="text-2xl font-black mt-1">0 €</p>
+        <p id="statAvgSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
       </div>
-
-      <div class="ps-card p-3 sm:p-4 min-w-0">
-        <p id="statRemainingTitle" class="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
-          Nouvelle moyenne / j
-        </p>
-        <p id="statRemainingValue" class="text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate">
-          —
-        </p>
-        <p id="statRemainingDailyAvg" class="text-[10px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-          Définissez un budget pour voir le reste
-        </p>
+      <div data-card-id="statRemaining" class="ps-card p-4 pb-10">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nouvelle moyenne / j</p>
+        <p id="statRemainingValue" class="text-2xl font-black mt-1">75 €</p>
+        <p id="statRemainingSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
       </div>
     </section>
 
-    <!-- Formulaire d'ajout de dépense avec conversion de devise vers l'euro -->
-    <section class="ps-card p-4 sm:p-6 space-y-4">
-      <button
-        id="btnToggleAddExpense"
-        type="button"
-        aria-expanded="false"
-        class="w-full flex items-center justify-between text-left group"
-      >
-        <h2 class="text-sm sm:text-base font-extrabold flex items-center gap-2">
-          <span>➕</span>
-          <span>Ajouter une dépense</span>
-        </h2>
-        <span id="addExpenseChevron" class="text-xs font-bold text-slate-400 transition-transform">
-          ⌄
-        </span>
+    <!-- Ajouter une dépense -->
+    <section data-card-id="addExpense" class="ps-card p-4 sm:p-6 pb-12 space-y-4">
+      <button id="btnToggleAddExpense" type="button" class="w-full flex items-center justify-between text-left" aria-expanded="true">
+        <span class="text-base font-extrabold">+ Ajouter une dépense</span>
+        <span id="addExpenseChevron" class="text-xs font-bold text-slate-400">⌃</span>
       </button>
-
-      <div id="addExpenseCollapsible" class="hidden pt-1 space-y-4">
-        <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div>
-            <label for="expCategory" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Catégorie
-            </label>
-            <select id="expCategory" class="ps-input"></select>
-            <div class="mt-1.5 flex items-center justify-end">
-              <button
-                id="btnToggleCategoryOrder"
-                type="button"
-                class="text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline transition"
-              >
-                ⇅ Ordonner les catégories
-              </button>
-            </div>
-          </div>
-
-          <div class="lg:col-span-2">
-            <label for="expTitle" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Titre
-            </label>
-            <input id="expTitle" type="text" required placeholder="Ex. Restaurant, Ferry, Essence..." class="ps-input" />
-          </div>
-
-          <div>
-            <label for="expAmount" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Montant saisi
-            </label>
-            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="45.00" class="ps-input" />
-          </div>
-
-          <div>
-            <label for="expCurrency" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Devise saisie
-            </label>
-            <select id="expCurrency" class="ps-input"></select>
-          </div>
-
-          <div>
-            <label for="expRateToEur" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              1 devise = ? €
-            </label>
-            <input id="expRateToEur" type="number" step="any" min="0.00000001" value="1" class="ps-input" />
-            <p id="expEurPreview" class="text-[10px] font-bold text-red-600 dark:text-red-400 mt-1 truncate">
-              En euros : 0 €
-            </p>
-          </div>
-
-          <div>
-            <label for="expSpread" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Distribuer les jours
-            </label>
-            <input id="expSpread" type="number" min="1" max="60" value="1" class="ps-input" />
-          </div>
-
-          <div>
-            <label for="expAuthor" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Payé par
-            </label>
-            <select id="expAuthor" class="ps-input"></select>
-          </div>
-
-          <div>
-            <label for="expDate" class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300">
-              Date
-            </label>
-            <input id="expDate" type="date" required class="ps-input" />
-          </div>
-
-          <div class="sm:col-span-2 lg:col-span-5 flex items-end justify-end">
-            <button
-              type="submit"
-              class="w-full sm:w-auto rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white font-extrabold text-sm px-6 py-2.5 shadow-sm transition"
-            >
-              Enregistrer la dépense
-            </button>
-          </div>
-        </form>
-
-        <!-- Panneau de réorganisation des catégories -->
-        <div
-          id="categoryOrderPanel"
-          class="hidden mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs sm:text-sm font-extrabold">
-                Ordre de priorité des catégories
-              </h3>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                Utilisez ↑ / ↓ pour modifier l’ordre du déroulant.
-              </p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button
-                id="btnResetCategoryOrder"
-                type="button"
-                class="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              >
-                Réinitialiser
-              </button>
-              <button
-                id="btnCloseCategoryOrder"
-                type="button"
-                class="rounded-xl bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-[11px] font-extrabold transition"
-              >
-                ✓ Fermer
-              </button>
-            </div>
-          </div>
-          <ul id="categoryOrderList" class="space-y-1.5"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Liste des dépenses enregistrées -->
-    <section class="ps-card p-4 sm:p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <button
-          id="btnToggleExpensesList"
-          type="button"
-          aria-expanded="true"
-          class="flex items-center gap-2 text-left group"
-        >
-          <h2 class="text-sm sm:text-base font-extrabold">
-            Dépenses enregistrées
-          </h2>
-          <span id="expensesCountBadge" class="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-bold">
-            0
-          </span>
-          <span id="expensesChevron" class="text-xs font-bold text-slate-400 transition-transform rotate-180">
-            ⌄
-          </span>
-        </button>
-
-        <div id="memberFilterGroup" class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-filter="all" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-red-600 dark:text-white">
-            Tous
-          </button>
-          <button id="filterMemberABtn" type="button" data-filter="memberA" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-            Moi
-          </button>
-          <button id="filterMemberBBtn" type="button" data-filter="memberB" class="filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-            Duo
-          </button>
-        </div>
-      </div>
-
-      <div id="expensesListCollapsible" class="space-y-2.5">
-        <div id="expensesList" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- Statistiques par catégorie (repliable) -->
-    <section class="ps-card p-4 sm:p-6 space-y-3">
-      <button
-        id="btnToggleCategoryStats"
-        type="button"
-        aria-expanded="false"
-        class="w-full flex items-center justify-between text-left"
-      >
+      <form id="expenseForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold">Répartition par catégorie</h2>
-          <p id="categoryStatsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
-            Cliquez pour afficher le détail par catégorie
-          </p>
+          <label class="block text-xs font-bold mb-1">Catégorie</label>
+          <select id="expCategory" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm"></select>
         </div>
-        <span id="categoryStatsChevron" class="text-xs font-bold text-slate-400 transition-transform">⌄</span>
-      </button>
+        <div>
+          <label class="block text-xs font-bold mb-1">Titre</label>
+          <input id="expTitle" type="text" required placeholder="Ex. Restaurant, Ferry, Essence..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Montant saisi</label>
+          <input id="expAmount" type="number" step="any" min="0.01" required placeholder="45.00" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Devise saisie</label>
+          <select id="expCurrency" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm">
+            <option value="EUR">€ EUR (Euro)</option>
+            <option value="USD">$ USD</option>
+            <option value="LKR">Rs LKR</option>
+            <option value="THB">฿ THB</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">1 devise = ? €</label>
+          <input id="expRate" type="number" step="any" min="0.000001" value="1" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm" />
+          <p id="expEurPreview" class="text-xs font-bold text-red-400 mt-1">En euros : 0 €</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Distribuer les jours</label>
+          <input id="expDays" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Payé par</label>
+          <select id="expAuthor" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm">
+            <option value="Daniel">Daniel</option>
+            <option value="Claude">Claude</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Date</label>
+          <input id="expDate" type="date" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-sm" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end pt-1">
+          <button type="submit" class="accent-btn rounded-xl px-5 py-2.5 text-sm font-extrabold">Enregistrer la dépense</button>
+        </div>
+      </form>
+    </section>
 
-      <div id="categoryStatsCollapsible" class="hidden pt-2 space-y-2.5"></div>
+    <!-- Dépenses enregistrées -->
+    <section data-card-id="expensesList" class="ps-card p-4 sm:p-6 pb-12 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold">Dépenses enregistrées</h2>
+        <div class="flex gap-1.5">
+          <button data-filter="ALL" class="filter-btn rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-bold">Tous</button>
+          <button data-filter="Daniel" class="filter-btn rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-bold">Daniel</button>
+          <button data-filter="Claude" class="filter-btn rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs font-bold">Claude</button>
+        </div>
+      </div>
+      <div id="expensesListContainer" class="space-y-2"></div>
+    </section>
+
+    <!-- Dernière tuile : Répartition par catégorie -->
+    <section data-card-id="categoryStats" class="ps-card p-4 sm:p-6 pb-12 space-y-3">
+      <button id="btnToggleCategoryStats" type="button" class="w-full flex items-center justify-between text-left" aria-expanded="true">
+        <span class="text-base font-extrabold">Répartition par catégorie</span>
+        <span id="categoryStatsChevron" class="text-xs font-bold text-slate-400">⌃</span>
+      </button>
+      <div id="categoryStatsContent" class="space-y-2.5 pt-1"></div>
     </section>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+  <script>
+    const CATEGORIES = [
+      '🍽️ Repas',
+      '🏨 Hébergement',
+      '🚗 Transport',
+      '☕ Café / Bar',
+      '🥐 Boulangerie / Petit-déj',
+      '⛽ Essence',
+      '🚆 Train / Avion / Ferry',
+      '🎟️ Activités & visites',
+      '🛍️ Shopping & souvenirs',
+      '🛒 Courses alimentaires',
+      '📶 Forfait / Connexion',
+      '📦 Divers'
+    ];
 
-    (function () {
-      'use strict';
+    const CARD_LABELS = {
+      header: 'En-tête',
+      notebooks: 'Mes carnets',
+      statTotal: 'Total dépensé',
+      statToday: "Aujourd'hui / moy. initiale",
+      statAvg: 'Moy. / Jour dépensé',
+      statRemaining: 'Nouvelle moyenne / j',
+      addExpense: 'Ajouter une dépense',
+      expensesList: 'Dépenses enregistrées',
+      categoryStats: 'Répartition par catégorie'
+    };
 
-      const DEFAULT_CURRENCIES = [
-        { code: 'EUR', label: '€ EUR (Euro)', symbol: '€', rateToEur: 1 },
-        { code: 'USD', label: '$ USD (Dollar US)', symbol: '$', rateToEur: 0.92 },
-        { code: 'GBP', label: '£ GBP (Livre sterling)', symbol: '£', rateToEur: 1.17 },
-        { code: 'CHF', label: 'CHF (Franc suisse)', symbol: 'CHF', rateToEur: 1.05 },
-        { code: 'CAD', label: '$ CAD (Dollar canadien)', symbol: 'CA$', rateToEur: 0.67 },
-        { code: 'JPY', label: '¥ JPY (Yen japonais)', symbol: '¥', rateToEur: 0.0061 },
-        { code: 'MAD', label: 'MAD (Dirham marocain)', symbol: 'MAD', rateToEur: 0.092 },
-        { code: 'THB', label: '฿ THB (Baht thaïlandais)', symbol: '฿', rateToEur: 0.026 },
-        { code: 'ISK', label: 'ISK (Couronne islandaise)', symbol: 'ISK', rateToEur: 0.0067 },
-        { code: 'NOK', label: 'NOK (Couronne norvégienne)', symbol: 'NOK', rateToEur: 0.087 },
-        { code: 'SEK', label: 'SEK (Couronne suédoise)', symbol: 'SEK', rateToEur: 0.088 },
-        { code: 'LKR', label: 'Rs LKR (Roupie sri-lankaise)', symbol: 'Rs', rateToEur: 0.0031 },
-        { code: 'VND', label: '₫ VND (Dong vietnamien)', symbol: '₫', rateToEur: 0.000037 }
-      ];
+    const CARD_COLOR_PRESETS = {
+      none:    { label: 'Neutre',    dot: '#475569', border: '', darkBg: '', lightBg: '' },
+      red:     { label: 'Corail',    dot: '#dc2626', border: 'rgba(220,38,38,0.55)', darkBg: 'linear-gradient(135deg,#2a1215 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#fef2f2 0%,#ffffff 72%)' },
+      blue:    { label: 'Océan',     dot: '#2563eb', border: 'rgba(59,130,246,0.55)', darkBg: 'linear-gradient(135deg,#101f3a 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#eff6ff 0%,#ffffff 72%)' },
+      pink:    { label: 'Framboise', dot: '#ec4899', border: 'rgba(236,72,153,0.55)', darkBg: 'linear-gradient(135deg,#2c1224 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#fdf2f8 0%,#ffffff 72%)' },
+      amber:   { label: 'Mangue',    dot: '#d97706', border: 'rgba(245,158,11,0.55)', darkBg: 'linear-gradient(135deg,#2a1c0d 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#fffbeb 0%,#ffffff 72%)' },
+      emerald: { label: 'Émeraude',  dot: '#059669', border: 'rgba(16,185,129,0.55)', darkBg: 'linear-gradient(135deg,#0d261d 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#ecfdf5 0%,#ffffff 72%)' },
+      violet:  { label: 'Lavande',   dot: '#7c3aed', border: 'rgba(139,92,246,0.55)', darkBg: 'linear-gradient(135deg,#1e1435 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#f5f3ff 0%,#ffffff 72%)' },
+      teal:    { label: 'Turquoise', dot: '#0891b2', border: 'rgba(6,182,212,0.55)', darkBg: 'linear-gradient(135deg,#0c252c 0%,#131822 72%)', lightBg: 'linear-gradient(135deg,#ecfeff 0%,#ffffff 72%)' }
+    };
 
-      const DEFAULT_CATEGORIES = [
-        '🍽️ Repas',
-        '☕ Café / Bar',
-        '🥐 Boulangerie / Petit-déj',
-        '🏨 Hébergement',
-        '🚗 Transport',
-        '⛽ Essence',
-        '🚆 Train / Avion / Ferry',
-        '🎟️ Activités & visites',
-        '🛍️ Shopping & souvenirs',
-        '🛒 Courses alimentaires',
-        '📶 Forfait / Connexion',
-        '📦 Divers'
-      ];
+    const STORAGE_KEY = 'depenses_duo_v1';
+    let state = loadState();
+    let editingNotebookId = null;
+    let deletingNotebookId = null;
+    let deletingExpenseId = null;
+    let pendingColorCardId = null;
+    let pendingColorChoice = 'none';
+    let currentFilter = 'ALL';
 
-      function toIsoLocal(dateObj) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-
-      function todayIso() {
-        return toIsoLocal(new Date());
-      }
-
-      function addDaysIso(isoStr, daysToAdd) {
-        const parts = String(isoStr || todayIso()).split('-').map(Number);
-        const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
-        dt.setDate(dt.getDate() + daysToAdd);
-        return toIsoLocal(dt);
-      }
-
-      function diffDaysInclusive(startIso, endIso) {
-        if (!startIso || !endIso) return 0;
-        const [sy, sm, sd] = startIso.split('-').map(Number);
-        const [ey, em, ed] = endIso.split('-').map(Number);
-        const startUtc = Date.UTC(sy, (sm || 1) - 1, sd || 1);
-        const endUtc = Date.UTC(ey, (em || 1) - 1, ed || 1);
-        if (endUtc < startUtc) return 0;
-        return Math.floor((endUtc - startUtc) / 86400000) + 1;
-      }
-
-      function formatShortFrDate(isoStr) {
-        if (!isoStr) return '';
-        const parts = isoStr.split('-');
-        if (parts.length !== 3) return isoStr;
-        return `${parts[2]}/${parts[1]}/${parts[0]}`;
-      }
-
-      function formatEuro(val) {
-        const num = Number(val) || 0;
-        return new Intl.NumberFormat('fr-FR', {
-          style: 'currency',
-          currency: 'EUR',
-          minimumFractionDigits: num % 1 === 0 ? 0 : 2,
-          maximumFractionDigits: 2
-        }).format(num);
-      }
-
-      function formatForeignAmount(amount, currencyCode) {
-        const num = Number(amount) || 0;
-        const meta = DEFAULT_CURRENCIES.find((c) => c.code === currencyCode);
-        const symbol = meta ? meta.symbol : currencyCode;
-        const formattedNum = new Intl.NumberFormat('fr-FR', {
-          minimumFractionDigits: num % 1 === 0 ? 0 : 2,
-          maximumFractionDigits: 2
-        }).format(num);
-        return `${formattedNum} ${symbol}`;
-      }
-
-      function escapeHtml(str) {
-        return String(str ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function generateId(prefix) {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      }
-
-      function normalizeCategoriesOrder(list) {
-        const valid = Array.isArray(list)
-          ? list.filter((c) => DEFAULT_CATEGORIES.includes(c))
-          : [];
-        const missing = DEFAULT_CATEGORIES.filter((c) => !valid.includes(c));
-        return [...valid, ...missing];
-      }
-
-      const defaultStart = todayIso();
-      const defaultEnd = addDaysIso(defaultStart, 6);
-      const defaultNotebook = {
-        id: 'nb_default',
-        name: 'Voyage Duo',
-        startDate: defaultStart,
-        endDate: defaultEnd,
-        budget: 1500,
-        memberA: 'Moi',
-        memberB: 'Duo'
-      };
-
-      const state = {
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
         theme: 'dark',
-        spaceCode: 'VOYAGE-DUO',
-        activeNotebookId: defaultNotebook.id,
-        notebooks: [defaultNotebook],
-        expenses: [],
-        categoriesOrder: [...DEFAULT_CATEGORIES],
-        currencyRates: {},
-        lastCurrencyCode: 'EUR',
-        includeFuture: false,
-        memberFilter: 'all',
-        notebooksExpanded: false,
-        addExpenseExpanded: false,
-        expensesExpanded: true,
-        categoryStatsExpanded: false
+        cardColors: {},
+        activeNotebookId: 'nb-1',
+        notebooks: [
+          { id: 'nb-1', name: 'Sri Lanka', startDate: '2027-02-09', endDate: '2027-03-10', budget: 2250, expenses: [] }
+        ]
       };
+    }
 
-      const appId = typeof __app_id !== 'undefined' ? __app_id : 'budget-voyage-duo';
-      // Configuration Firebase intégrée pour la synchronisation sur GitHub Pages
-      const FALLBACK_FIREBASE_CONFIG = {
-        apiKey: 'AIzaSyCsKpvSzpK8PJNdXLxSaUbeKOViIehB72s',
-        authDomain: 'budget-en-voyage.firebaseapp.com',
-        projectId: 'budget-en-voyage',
-        storageBucket: 'budget-en-voyage.firebasestorage.app',
-        messagingSenderId: '549313525648',
-        appId: '1:549313525648:web:17ba6e9089f1b3c9592515'
-      };
-      const parsedEnvConfig =
-        typeof __firebase_config !== 'undefined' && __firebase_config
-          ? JSON.parse(__firebase_config)
-          : null;
-      const firebaseConfig =
-        parsedEnvConfig && parsedEnvConfig.apiKey
-          ? parsedEnvConfig
-          : FALLBACK_FIREBASE_CONFIG.apiKey
-            ? FALLBACK_FIREBASE_CONFIG
-            : null;
-      const initialAuthToken =
-        typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
 
-      let db = null;
-      let auth = null;
-      let currentUser = null;
-      let unsubscribeSpaceDoc = null;
-      let isApplyingRemoteSnapshot = false;
-      let hasUserEditedLocally = false;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2800);
+    }
 
-      let undoSnapshot = null;
-      let toastTimeoutId = null;
-      let pendingDeleteNotebookId = null;
+    function getActiveNotebook() {
+      return state.notebooks.find((n) => n.id === state.activeNotebookId) || state.notebooks[0];
+    }
 
-      // Ouvre la fenêtre de confirmation avant de supprimer un carnet
-      function openDeleteNotebookModal(nbId) {
-        const targetNb = state.notebooks.find((n) => n.id === nbId);
-        const modal = document.getElementById('deleteNotebookModal');
-        const msgEl = document.getElementById('deleteNotebookModalMessage');
-        if (!targetNb || !modal || !msgEl) return;
+    function applyTheme() {
+      const isDark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const btn = document.getElementById('btnToggleTheme');
+      if (btn) btn.textContent = isDark ? '☀️ Clair' : '🌙 Sombre';
+      applyCardColors();
+    }
 
-        pendingDeleteNotebookId = nbId;
-        msgEl.textContent = `Voulez-vous vraiment supprimer le voyage « ${targetNb.name} » ? Toutes ses dépenses associées seront retirées.`;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      // Ferme la fenêtre de confirmation de suppression
-      function closeDeleteNotebookModal() {
-        const modal = document.getElementById('deleteNotebookModal');
-        pendingDeleteNotebookId = null;
-        if (!modal) return;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      // Mémorise le dernier code d'espace saisi sur cet appareil (en mémoire de session)
-      function getSavedSpaceCode() {
-        return state.spaceCode || 'VOYAGE-DUO';
-      }
-
-      // Met à jour l'indicateur visuel de synchronisation de l'espace partagé
-      function setSyncStatus(message, mode) {
-        const dotEl = document.getElementById('syncStatusDot');
-        const textEl = document.getElementById('syncStatusText');
-        if (textEl) textEl.textContent = message;
-        if (dotEl) {
-          if (mode === 'live') {
-            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
-          } else if (mode === 'error') {
-            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
-          } else {
-            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
-          }
+    function applyCardColors() {
+      const isDark = state.theme === 'dark';
+      document.querySelectorAll('[data-card-id]').forEach((el) => {
+        const id = el.getAttribute('data-card-id');
+        const preset = CARD_COLOR_PRESETS[state.cardColors[id] || 'none'] || CARD_COLOR_PRESETS.none;
+        el.style.background = isDark ? preset.darkBg : preset.lightBg;
+        el.style.borderColor = preset.border || '';
+        if (id !== 'header' && !el.querySelector(':scope > .card-edit-btn')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card-edit-btn';
+          btn.textContent = '✏️';
+          btn.title = `Couleur : ${CARD_LABELS[id] || id}`;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCardColorModal(id);
+          });
+          el.appendChild(btn);
         }
-      }
+      });
+    }
 
-      function getSpaceDocRef(spaceCode) {
-        if (!db || !spaceCode) return null;
-        return doc(db, 'artifacts', appId, 'public', 'data', 'duo_spaces', spaceCode);
-      }
+    function openCardColorModal(cardId) {
+      pendingColorCardId = cardId;
+      pendingColorChoice = state.cardColors[cardId] || 'none';
+      document.getElementById('cardColorModalSubtitle').textContent = CARD_LABELS[cardId] || cardId;
+      const box = document.getElementById('cardColorSwatches');
+      box.innerHTML = Object.entries(CARD_COLOR_PRESETS).map(([k, p]) => `
+        <button type="button" data-color="${k}" title="${p.label}"
+          class="w-9 h-9 rounded-full transition ${pendingColorChoice === k ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-110' : 'opacity-80 hover:opacity-100'}"
+          style="background:${p.dot}"></button>
+      `).join('');
+      box.querySelectorAll('button').forEach((b) => {
+        b.addEventListener('click', () => {
+          pendingColorChoice = b.getAttribute('data-color');
+          openCardColorModal(cardId);
+        });
+      });
+      const m = document.getElementById('cardColorModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
 
-      function mergeRemoteSpaceData(data) {
-        if (!data || typeof data !== 'object') return;
-        if (Array.isArray(data.notebooks) && data.notebooks.length > 0) {
-          state.notebooks = data.notebooks;
-          if (!state.notebooks.some((n) => n.id === state.activeNotebookId)) {
-            state.activeNotebookId =
-              data.activeNotebookId && state.notebooks.some((n) => n.id === data.activeNotebookId)
-                ? data.activeNotebookId
-                : state.notebooks[0].id;
-          }
-        }
-        if (Array.isArray(data.expenses)) {
-          state.expenses = data.expenses;
-        }
-        if (Array.isArray(data.categoriesOrder)) {
-          state.categoriesOrder = normalizeCategoriesOrder(data.categoriesOrder);
-        }
-        if (data.currencyRates && typeof data.currencyRates === 'object') {
-          state.currencyRates = { ...state.currencyRates, ...data.currencyRates };
-        }
-        if (typeof data.lastCurrencyCode === 'string') {
-          state.lastCurrencyCode = data.lastCurrencyCode;
-        }
-      }
+    function closeCardColorModal() {
+      const m = document.getElementById('cardColorModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
 
-      // Sauvegarde l'état actuel des carnets et dépenses dans l'espace partagé
-      async function persistStateToCloud() {
-        if (isApplyingRemoteSnapshot) return;
-        if (!db || !currentUser) {
-          setSyncStatus(
-            `Espace ${state.spaceCode} • Non relié au cloud (vérifiez firebaseConfig)`,
-            'error'
-          );
-          return;
-        }
+    function daysBetween(startStr, endStr) {
+      const s = new Date(startStr + 'T00:00:00');
+      const e = new Date(endStr + 'T00:00:00');
+      const diff = Math.round((e - s) / 86400000) + 1;
+      return diff > 0 ? diff : 1;
+    }
 
-        const docRef = getSpaceDocRef(state.spaceCode);
-        if (!docRef) return;
+    function renderAll() {
+      const nb = getActiveNotebook();
+      const totalDays = daysBetween(nb.startDate, nb.endDate);
+      const initialAvg = nb.budget / totalDays;
+      const todayStr = new Date().toISOString().slice(0, 10);
 
-        try {
-          await setDoc(
-            docRef,
-            {
-              spaceCode: state.spaceCode,
-              activeNotebookId: state.activeNotebookId,
-              notebooks: state.notebooks,
-              expenses: state.expenses,
-              categoriesOrder: normalizeCategoriesOrder(state.categoriesOrder),
-              currencyRates: state.currencyRates,
-              lastCurrencyCode: state.lastCurrencyCode,
-              updatedAt: Date.now()
-            },
-            { merge: true }
-          );
-          setSyncStatus(
-            `Espace actif : ${state.spaceCode} • Synchronisé en direct`,
-            'live'
-          );
-        } catch (err) {
-          console.error('Erreur sauvegarde espace partagé:', err);
-          setSyncStatus(
-            `Espace ${state.spaceCode} • Erreur d'écriture (${err?.code || 'règles Firestore'})`,
-            'error'
-          );
-        }
-      }
+      document.getElementById('headerSubtitle').textContent =
+        `${nb.name} (${nb.startDate} → ${nb.endDate}, ${totalDays} j) • Budget : ${nb.budget.toLocaleString('fr-FR')} €`;
 
-      // Écoute les modifications en temps réel sur l'espace partagé actif
-      function subscribeToSpace(spaceCode, pushLocalIfMissing = false) {
-        if (typeof unsubscribeSpaceDoc === 'function') {
-          unsubscribeSpaceDoc();
-          unsubscribeSpaceDoc = null;
-        }
+      // Mes carnets
+      document.getElementById('activeNotebookCard').innerHTML = `
+        <div>
+          <p class="font-extrabold text-sm">${nb.name}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">${nb.startDate} → ${nb.endDate} • ${nb.budget} €</p>
+        </div>
+        <span class="text-xs font-bold text-emerald-400">Actif</span>
+      `;
+      const others = state.notebooks.filter((n) => n.id !== nb.id);
+      document.getElementById('otherNotebooksList').innerHTML = others.length
+        ? others.map((n) => `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between gap-2">
+            <button type="button" data-activate="${n.id}" class="text-left text-xs font-bold hover:underline">${n.name} (${n.budget} €)</button>
+            <button type="button" data-delete="${n.id}" class="text-xs text-red-400 font-bold">Supprimer</button>
+          </div>
+        `).join('')
+        : '<p class="text-xs text-slate-500">Aucun autre carnet.</p>';
 
-        if (!db || !currentUser) {
-          setSyncStatus(
-            `Espace actif : ${spaceCode} • Configuration Firebase manquante sur GitHub`,
-            'error'
-          );
-          return;
-        }
+      document.querySelectorAll('[data-activate]').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.activeNotebookId = b.getAttribute('data-activate');
+          saveState();
+          renderAll();
+        });
+      });
+      document.querySelectorAll('[data-delete]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const target = state.notebooks.find((n) => n.id === b.getAttribute('data-delete'));
+          if (!target) return;
+          deletingNotebookId = target.id;
+          document.getElementById('deleteNotebookMessage').textContent = `Voulez-vous vraiment supprimer le voyage « ${target.name} » ?`;
+          const m = document.getElementById('deleteNotebookModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+      });
 
-        const docRef = getSpaceDocRef(spaceCode);
-        if (!docRef) return;
+      // Stats
+      const expenses = nb.expenses || [];
+      const totalSpent = expenses.reduce((sum, ex) => sum + ex.amountEur, 0);
+      const todaySpent = expenses.filter((ex) => ex.date === todayStr).reduce((sum, ex) => sum + ex.amountEur, 0);
+      const uniqueDays = new Set(expenses.map((ex) => ex.date)).size;
+      const avgPerSpentDay = uniqueDays ? totalSpent / uniqueDays : 0;
+      const remainingBudget = Math.max(0, nb.budget - totalSpent);
+      const newAvg = remainingBudget / totalDays;
 
-        setSyncStatus(`Connexion à l'espace ${spaceCode}...`, 'local');
+      document.getElementById('statTotalValue').textContent = `${Math.round(totalSpent)} €`;
+      document.getElementById('statTotalSub').textContent = `Sur ${nb.budget} € (${Math.round((totalSpent / nb.budget) * 100)} %)`;
 
-        unsubscribeSpaceDoc = onSnapshot(
-          docRef,
-          async (snapshot) => {
-            try {
-              if (snapshot.exists()) {
-                isApplyingRemoteSnapshot = true;
-                mergeRemoteSpaceData(snapshot.data());
-                renderAll();
-                isApplyingRemoteSnapshot = false;
-                setSyncStatus(
-                  `Espace actif : ${spaceCode} • Synchronisé en direct`,
-                  'live'
-                );
-              } else if (pushLocalIfMissing || hasUserEditedLocally) {
-                await persistStateToCloud();
-              } else {
-                setSyncStatus(
-                  `Espace ${spaceCode} prêt • Ajoutez un carnet pour initialiser`,
-                  'live'
-                );
-              }
-            } catch (err) {
-              isApplyingRemoteSnapshot = false;
-              console.error('Erreur lecture snapshot:', err);
-            }
-          },
-          (error) => {
-            console.error('Erreur écoute espace partagé:', error);
-            setSyncStatus(
-              `Espace ${spaceCode} • Synchro bloquée (${error?.code || 'vérifiez Firestore'})`,
-              'error'
-            );
-          }
-        );
-      }
+      document.getElementById('statTodayValue').textContent = `${Math.round(todaySpent)} € / ${Math.round(initialAvg)} €`;
+      document.getElementById('statTodaySub').textContent = `Marge restante : ${Math.round(Math.max(0, initialAvg - todaySpent))} €`;
 
-      // Initialise l'authentification puis relie l'espace partagé
-      async function initCloudSync() {
-        const spaceInput = document.getElementById('syncSpaceInput');
-        if (spaceInput) {
-          spaceInput.value = getSavedSpaceCode();
-        }
+      document.getElementById('statAvgValue').textContent = `${Math.round(avgPerSpentDay)} €`;
+      document.getElementById('statAvgSub').textContent = `${uniqueDays} jour(s) dépensé(s)`;
 
-        if (!firebaseConfig) {
-          setSyncStatus(
-            `Mode hors ligne : collez votre firebaseConfig pour synchroniser GitHub Pages`,
-            'error'
-          );
-          return;
-        }
+      document.getElementById('statRemainingValue').textContent = `${Math.round(newAvg)} €`;
+      document.getElementById('statRemainingSub').textContent = `Reste ${Math.round(remainingBudget)} € sur ${totalDays} j`;
 
-        try {
-          const app = initializeApp(firebaseConfig);
-          auth = getAuth(app);
-          db = getFirestore(app);
-
-          if (initialAuthToken) {
-            await signInWithCustomToken(auth, initialAuthToken);
-          } else {
-            await signInAnonymously(auth);
-          }
-
-          currentUser = auth.currentUser;
-          if (!currentUser) {
-            setSyncStatus(`Espace actif : ${state.spaceCode} • Connexion anonyme refusée`, 'error');
-            return;
-          }
-
-          const initialDocRef = getSpaceDocRef(state.spaceCode);
-          if (initialDocRef) {
-            try {
-              const existingSnap = await getDoc(initialDocRef);
-              if (existingSnap.exists()) {
-                isApplyingRemoteSnapshot = true;
-                mergeRemoteSpaceData(existingSnap.data());
-                renderAll();
-                isApplyingRemoteSnapshot = false;
-              }
-            } catch (readErr) {
-              if (readErr?.code === 'permission-denied' || String(readErr?.message || '').includes('Missing or insufficient permissions')) {
-                setSyncStatus(
-                  `Mode local • Permissions Firestore expirées (prolongez les règles dans Firebase)`,
-                  'error'
-                );
-                return;
-              }
-              throw readErr;
-            }
-          }
-
-          subscribeToSpace(state.spaceCode, false);
-        } catch (err) {
-          if (err?.code === 'permission-denied' || String(err?.message || '').includes('Missing or insufficient permissions')) {
-            setSyncStatus(
-              `Mode local • Permissions Firestore expirées (prolongez les règles dans Firebase)`,
-              'error'
-            );
-          } else {
-            console.warn('Synchronisation cloud indisponible:', err?.code || err?.message || err);
-            setSyncStatus(
-              `Erreur Firebase : ${err?.code || 'vérifiez la configuration et les règles'}`,
-              'error'
-            );
-          }
-        }
-      }
-
-      function applyTheme() {
-        const root = document.documentElement;
-        const themeBtn = document.getElementById('btnToggleTheme');
-        const themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (state.theme === 'dark') {
-          root.classList.add('dark');
-          if (themeBtn) themeBtn.textContent = '☀️ Clair';
-          if (themeMeta) themeMeta.setAttribute('content', '#020617');
-        } else {
-          root.classList.remove('dark');
-          if (themeBtn) themeBtn.textContent = '🌙 Sombre';
-          if (themeMeta) themeMeta.setAttribute('content', '#dc2626');
-        }
-      }
-
-      function getActiveNotebook() {
-        return (
-          state.notebooks.find((n) => n.id === state.activeNotebookId) ||
-          state.notebooks[0]
-        );
-      }
-
-      function showToast(message, enableUndo) {
-        const banner = document.getElementById('toastBanner');
-        const msgEl = document.getElementById('toastMessage');
-        const undoBtn = document.getElementById('toastUndoBtn');
-        if (!banner || !msgEl || !undoBtn) return;
-
-        msgEl.textContent = message;
-        if (enableUndo && undoSnapshot) {
-          undoBtn.classList.remove('hidden');
-        } else {
-          undoBtn.classList.add('hidden');
-        }
-        banner.classList.remove('hidden');
-
-        if (toastTimeoutId) clearTimeout(toastTimeoutId);
-        toastTimeoutId = setTimeout(() => {
-          hideToast();
-        }, 7000);
-      }
-
-      function hideToast() {
-        const banner = document.getElementById('toastBanner');
-        if (banner) banner.classList.add('hidden');
-        if (toastTimeoutId) {
-          clearTimeout(toastTimeoutId);
-          toastTimeoutId = null;
-        }
-      }
-
-      function updateCurrencyPreview() {
-        const amountVal = parseFloat(document.getElementById('expAmount')?.value) || 0;
-        const currencyCode = document.getElementById('expCurrency')?.value || 'EUR';
-        const rateVal = parseFloat(document.getElementById('expRateToEur')?.value) || 0;
-        const previewEl = document.getElementById('expEurPreview');
-        if (!previewEl) return;
-
-        if (currencyCode === 'EUR') {
-          previewEl.textContent = `En euros : ${formatEuro(amountVal)}`;
-          return;
-        }
-        const eurEquivalent = amountVal > 0 && rateVal > 0 ? amountVal * rateVal : 0;
-        previewEl.textContent = `≈ ${formatEuro(eurEquivalent)} (taux : ${rateVal || 0})`;
-      }
-
-      function renderNotebooks() {
-        const previewEl = document.getElementById('activeNotebookPreview');
-        const collapsibleEl = document.getElementById('notebooksCollapsible');
-        const chevronEl = document.getElementById('notebooksChevron');
-        const toggleBtn = document.getElementById('btnToggleNotebooksSection');
-        const listEl = document.getElementById('notebooksList');
-        const countEl = document.getElementById('notebooksCountLabel');
-        const datesEl = document.getElementById('activeNotebookDates');
-        const futureBtn = document.getElementById('btnToggleFutureExpenses');
-        const activeNb = getActiveNotebook();
-
-        if (collapsibleEl && chevronEl && toggleBtn) {
-          if (state.notebooksExpanded) {
-            collapsibleEl.classList.remove('hidden');
-            chevronEl.classList.add('rotate-180');
-            toggleBtn.setAttribute('aria-expanded', 'true');
-          } else {
-            collapsibleEl.classList.add('hidden');
-            chevronEl.classList.remove('rotate-180');
-            toggleBtn.setAttribute('aria-expanded', 'false');
-          }
-        }
-
-        if (countEl) {
-          countEl.textContent = `(${state.notebooks.length} carnet${state.notebooks.length > 1 ? 's' : ''})`;
-        }
-
-        if (datesEl && activeNb) {
-          const totalDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
-          const budgetStr = activeNb.budget > 0 ? ` • Budget : ${formatEuro(activeNb.budget)}` : '';
-          datesEl.textContent = `${activeNb.name} (${formatShortFrDate(activeNb.startDate)} → ${formatShortFrDate(activeNb.endDate)}, ${totalDays} j)${budgetStr}`;
-        }
-
-        if (previewEl && activeNb) {
-          previewEl.innerHTML = `
-            <div class="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-red-600 text-white px-3.5 py-1.5 text-xs font-extrabold shadow-sm">
-              <span>✈</span>
-              <span>${escapeHtml(activeNb.name)}</span>
+      // Liste dépenses
+      const filtered = currentFilter === 'ALL' ? expenses : expenses.filter((ex) => ex.author === currentFilter);
+      const listEl = document.getElementById('expensesListContainer');
+      listEl.innerHTML = filtered.length
+        ? filtered.slice().reverse().map((ex) => `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <p class="font-bold">${ex.category} • ${ex.title}</p>
+              <p class="text-slate-500 dark:text-slate-400">${ex.date} • ${ex.author}</p>
             </div>
-            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              ${state.notebooksExpanded ? 'Cliquez sur le titre pour replier' : 'Cliquez sur le titre pour voir les autres carnets'}
-            </span>
-          `;
-        }
+            <div class="flex items-center gap-3">
+              <span class="font-black">${ex.amountEur.toFixed(2)} €</span>
+              <button type="button" data-del-exp="${ex.id}" class="text-red-400 font-bold">✕</button>
+            </div>
+          </div>
+        `).join('')
+        : '<p class="text-xs text-slate-500">Aucune dépense enregistrée.</p>';
+      listEl.querySelectorAll('[data-del-exp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const expId = btn.getAttribute('data-del-exp');
+          const exp = (nb.expenses || []).find((x) => x.id === expId);
+          if (!exp) return;
+          deletingExpenseId = expId;
+          document.getElementById('deleteExpenseMessage').textContent =
+            `Voulez-vous vraiment supprimer la dépense « ${exp.title} » (${exp.amountEur.toFixed(2)} €) ?`;
+          const m = document.getElementById('deleteExpenseModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+      });
 
-        if (futureBtn) {
-          if (state.includeFuture) {
-            futureBtn.textContent = '✓ Futur inclus';
-            futureBtn.className = 'rounded-xl bg-red-600 text-white px-3 py-1 text-[11px] font-extrabold transition';
-          } else {
-            futureBtn.textContent = 'Inclure futur';
-            futureBtn.className = 'rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 px-3 py-1 text-[11px] font-extrabold transition';
-          }
-        }
-
-        if (!listEl || !activeNb) return;
-        const otherNotebooks = state.notebooks.filter((nb) => nb.id !== activeNb.id);
-        if (otherNotebooks.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Aucun autre carnet pour le moment.</p>`;
-          return;
-        }
-
-        listEl.innerHTML = otherNotebooks
-          .map((nb) => {
-            const delBtnHtml =
-              state.notebooks.length > 1
-                ? `<button type="button" data-delete-nb="${escapeHtml(nb.id)}" title="Supprimer ce carnet" class="ml-1.5 opacity-75 hover:opacity-100 font-bold text-xs px-1 rounded">✕</button>`
-                : '';
-            return `
-              <div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-extrabold transition">
-                <button type="button" data-select-nb="${escapeHtml(nb.id)}" class="text-left">
-                  ${escapeHtml(nb.name)}
-                </button>
-                ${delBtnHtml}
+      // Répartition par catégorie
+      const byCat = {};
+      expenses.forEach((ex) => {
+        byCat[ex.category] = (byCat[ex.category] || 0) + ex.amountEur;
+      });
+      const catEl = document.getElementById('categoryStatsContent');
+      const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      catEl.innerHTML = entries.length
+        ? entries.map(([cat, amt]) => {
+          const pct = totalSpent ? Math.round((amt / totalSpent) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs font-bold">
+                <span>${cat}</span>
+                <span>${amt.toFixed(2)} € (${pct}%)</span>
               </div>
-            `;
-          })
-          .join('');
-      }
-
-      function renderCategorySelectAndOrderList() {
-        const catSelect = document.getElementById('expCategory');
-        const orderList = document.getElementById('categoryOrderList');
-        const ordered = normalizeCategoriesOrder(state.categoriesOrder);
-        state.categoriesOrder = ordered;
-
-        if (catSelect) {
-          const prevVal = catSelect.value;
-          catSelect.innerHTML = ordered
-            .map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
-            .join('');
-          if (ordered.includes(prevVal)) {
-            catSelect.value = prevVal;
-          } else {
-            catSelect.value = ordered[0];
-          }
-        }
-
-        if (orderList) {
-          orderList.innerHTML = ordered
-            .map(
-              (cat, idx) => `
-              <li
-                data-cat-index="${idx}"
-                class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-bold"
-              >
-                <span>${escapeHtml(cat)}</span>
-                <div class="flex items-center gap-1">
-                  <button
-                    type="button"
-                    data-move-cat-up="${idx}"
-                    ${idx === 0 ? 'disabled' : ''}
-                    class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] disabled:opacity-30 hover:bg-slate-200 dark:hover:bg-slate-700"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    data-move-cat-down="${idx}"
-                    ${idx === ordered.length - 1 ? 'disabled' : ''}
-                    class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[11px] disabled:opacity-30 hover:bg-slate-200 dark:hover:bg-slate-700"
-                  >
-                    ↓
-                  </button>
-                </div>
-              </li>
-            `
-            )
-            .join('');
-        }
-      }
-
-      function renderAuthorAndCurrencyControls() {
-        const activeNb = getActiveNotebook();
-        const authorSelect = document.getElementById('expAuthor');
-        const btnA = document.getElementById('filterMemberABtn');
-        const btnB = document.getElementById('filterMemberBBtn');
-        const currSelect = document.getElementById('expCurrency');
-        const rateInput = document.getElementById('expRateToEur');
-        const nameA = activeNb?.memberA || 'Moi';
-        const nameB = activeNb?.memberB || 'Duo';
-
-        if (authorSelect) {
-          const prev = authorSelect.value;
-          authorSelect.innerHTML = `
-            <option value="memberA">${escapeHtml(nameA)}</option>
-            <option value="memberB">${escapeHtml(nameB)}</option>
-          `;
-          if (prev === 'memberA' || prev === 'memberB') {
-            authorSelect.value = prev;
-          }
-        }
-
-        if (btnA) btnA.textContent = nameA;
-        if (btnB) btnB.textContent = nameB;
-
-        document.querySelectorAll('#memberFilterGroup .filter-btn').forEach((btn) => {
-          const f = btn.getAttribute('data-filter');
-          if (f === state.memberFilter) {
-            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-extrabold bg-slate-900 text-white dark:bg-red-600 dark:text-white';
-          } else {
-            btn.className = 'filter-btn rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
-          }
-        });
-
-        if (currSelect && rateInput) {
-          const prevCurr = currSelect.value || state.lastCurrencyCode || 'EUR';
-          const validCurr = DEFAULT_CURRENCIES.some((c) => c.code === prevCurr) ? prevCurr : 'EUR';
-          currSelect.innerHTML = DEFAULT_CURRENCIES.map(
-            (c) => `<option value="${escapeHtml(c.code)}">${escapeHtml(c.label)}</option>`
-          ).join('');
-          currSelect.value = validCurr;
-          const savedRate = Number(state.currencyRates[validCurr]);
-          const defaultRate = DEFAULT_CURRENCIES.find((c) => c.code === validCurr)?.rateToEur || 1;
-          rateInput.value = String(Number.isFinite(savedRate) && savedRate > 0 ? savedRate : defaultRate);
-          updateCurrencyPreview();
-        }
-      }
-
-      function getDailySlicesForNotebook(notebookId) {
-        const nbExpenses = state.expenses.filter((e) => e.notebookId === notebookId);
-        const slices = [];
-        nbExpenses.forEach((exp) => {
-          const days = Math.max(1, Number(exp.spreadDays) || 1);
-          const perDayAmount = (Number(exp.amount) || 0) / days;
-          for (let i = 0; i < days; i += 1) {
-            slices.push({
-              expenseId: exp.id,
-              date: addDaysIso(exp.date, i),
-              amount: perDayAmount,
-              category: exp.category,
-              author: exp.author
-            });
-          }
-        });
-        return slices;
-      }
-
-      function renderStats() {
-        const activeNb = getActiveNotebook();
-        if (!activeNb) return;
-
-        const today = todayIso();
-        const allSlices = getDailySlicesForNotebook(activeNb.id);
-        const pastOrTodaySlices = allSlices.filter((s) => s.date <= today);
-        const futureSlices = allSlices.filter((s) => s.date > today);
-        const activeSlices = state.includeFuture ? allSlices : pastOrTodaySlices;
-
-        const totalSpent = activeSlices.reduce((sum, s) => sum + s.amount, 0);
-        const futureTotal = futureSlices.reduce((sum, s) => sum + s.amount, 0);
-        const todaySpent = allSlices
-          .filter((s) => s.date === today)
-          .reduce((sum, s) => sum + s.amount, 0);
-
-        const distinctSpentDays = new Set(
-          activeSlices.filter((s) => s.amount > 0).map((s) => s.date)
-        ).size;
-        const avgPerSpentDay = distinctSpentDays > 0 ? totalSpent / distinctSpentDays : 0;
-
-        const budget = Math.max(0, Number(activeNb.budget) || 0);
-        const totalTripDays = diffDaysInclusive(activeNb.startDate, activeNb.endDate);
-        const initialDailyTarget = budget > 0 && totalTripDays > 0 ? budget / totalTripDays : 0;
-
-        const totalEl = document.getElementById('statTotal');
-        totalEl.textContent = formatEuro(totalSpent);
-        const budgetMetaEl = document.getElementById('statBudgetMeta');
-        if (budget > 0) {
-          const pct = Math.round((totalSpent / budget) * 100);
-          budgetMetaEl.textContent = `Sur ${formatEuro(budget)} (${pct} % du budget)`;
-          totalEl.className =
-            totalSpent > budget
-              ? 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate'
-              : 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
-        } else {
-          budgetMetaEl.textContent = 'Aucun budget total défini';
-          totalEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
-        }
-
-        const futureBadgeEl = document.getElementById('statFutureBadge');
-        if (futureTotal > 0 && !state.includeFuture) {
-          futureBadgeEl.textContent = `+ ${formatEuro(futureTotal)} planifié(s) à venir`;
-        } else if (futureTotal > 0 && state.includeFuture) {
-          futureBadgeEl.textContent = `Inclut ${formatEuro(futureTotal)} à venir`;
-        } else {
-          futureBadgeEl.textContent = '';
-        }
-
-        const todayEl = document.getElementById('statToday');
-        todayEl.textContent = formatEuro(todaySpent);
-        const todayInitEl = document.getElementById('statTodayInitialAvg');
-        const todayDeltaEl = document.getElementById('statTodayDelta');
-        if (initialDailyTarget > 0) {
-          todayInitEl.textContent = formatEuro(initialDailyTarget);
-          const diffToday = todaySpent - initialDailyTarget;
-          if (diffToday > 0.01) {
-            todayEl.className = 'text-lg sm:text-2xl font-extrabold text-red-600 dark:text-red-400';
-            todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-bold text-red-600 dark:text-red-400 mt-0.5 truncate';
-            todayDeltaEl.textContent = `+ ${formatEuro(diffToday)} au-dessus de la cible du jour`;
-          } else {
-            todayEl.className = 'text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white';
-            todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate';
-            todayDeltaEl.textContent =
-              Math.abs(diffToday) < 0.01
-                ? 'Pile dans la cible journalière initiale'
-                : `${formatEuro(Math.abs(diffToday))} de marge restante aujourd'hui`;
-          }
-        } else {
-          todayEl.className = 'text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white';
-          todayInitEl.textContent = '—';
-          todayDeltaEl.className = 'text-[9px] sm:text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate';
-          todayDeltaEl.textContent = `Date du jour : ${formatShortFrDate(today)}`;
-        }
-
-        const avgPerDayEl = document.getElementById('statAvgPerDay');
-        avgPerDayEl.textContent = formatEuro(avgPerSpentDay);
-        if (initialDailyTarget > 0 && distinctSpentDays > 0 && avgPerSpentDay > initialDailyTarget) {
-          avgPerDayEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate';
-        } else {
-          avgPerDayEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
-        }
-        document.getElementById('statAvgFormula').textContent = `${formatEuro(totalSpent)} / ${distinctSpentDays} jour${distinctSpentDays > 1 ? 's' : ''} dépensé${distinctSpentDays > 1 ? 's' : ''}`;
-
-        const remValEl = document.getElementById('statRemainingValue');
-        const remSubEl = document.getElementById('statRemainingDailyAvg');
-        if (budget > 0) {
-          const remainingBudget = budget - totalSpent;
-          const isOverBudget = remainingBudget < 0;
-          remValEl.className = isOverBudget
-            ? 'text-lg sm:text-2xl font-extrabold mt-1 text-red-600 dark:text-red-400 truncate'
-            : 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
-          const effectiveStart = today > activeNb.startDate ? today : activeNb.startDate;
-          const remainingDays = diffDaysInclusive(effectiveStart, activeNb.endDate);
-          if (remainingDays > 0) {
-            const newDailyAvg = remainingBudget / remainingDays;
-            remValEl.textContent = formatEuro(newDailyAvg);
-            remSubEl.textContent = isOverBudget
-              ? `Dépassement de ${formatEuro(Math.abs(remainingBudget))} (${remainingDays} j restant${remainingDays > 1 ? 's' : ''})`
-              : `Reste ${formatEuro(remainingBudget)} sur ${remainingDays} j restant${remainingDays > 1 ? 's' : ''}`;
-          } else {
-            remValEl.textContent = formatEuro(remainingBudget);
-            remSubEl.textContent = isOverBudget
-              ? 'Séjour terminé • Budget dépassé'
-              : 'Séjour terminé • Solde final positif';
-          }
-        } else {
-          remValEl.className = 'text-lg sm:text-2xl font-extrabold mt-1 text-slate-900 dark:text-white truncate';
-          remValEl.textContent = '—';
-          remSubEl.textContent = 'Définissez un budget pour voir le reste';
-        }
-      }
-
-      function renderExpensesList() {
-        const activeNb = getActiveNotebook();
-        const listEl = document.getElementById('expensesList');
-        const badgeEl = document.getElementById('expensesCountBadge');
-        const collapsibleEl = document.getElementById('expensesListCollapsible');
-        const chevronEl = document.getElementById('expensesChevron');
-        const toggleBtn = document.getElementById('btnToggleExpensesList');
-
-        if (collapsibleEl && chevronEl && toggleBtn) {
-          if (state.expensesExpanded) {
-            collapsibleEl.classList.remove('hidden');
-            chevronEl.classList.add('rotate-180');
-            toggleBtn.setAttribute('aria-expanded', 'true');
-          } else {
-            collapsibleEl.classList.add('hidden');
-            chevronEl.classList.remove('rotate-180');
-            toggleBtn.setAttribute('aria-expanded', 'false');
-          }
-        }
-
-        if (!activeNb || !listEl) return;
-
-        let items = state.expenses.filter((e) => e.notebookId === activeNb.id);
-        if (state.memberFilter !== 'all') {
-          items = items.filter((e) => e.author === state.memberFilter);
-        }
-
-        items.sort((a, b) => {
-          if (a.date !== b.date) return b.date.localeCompare(a.date);
-          return (b.createdAt || 0) - (a.createdAt || 0);
-        });
-
-        if (badgeEl) badgeEl.textContent = String(items.length);
-
-        if (items.length === 0) {
-          listEl.innerHTML = `
-            <div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Aucune dépense enregistrée pour ce filtre. Ajoutez votre première dépense ci-dessus !
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%; background:var(--accent);"></div>
+              </div>
             </div>
           `;
-          return;
+        }).join('')
+        : '<p class="text-xs text-slate-500">Ajoutez une dépense pour voir la répartition par catégorie.</p>';
+
+      applyCardColors();
+    }
+
+    function init() {
+      const catSelect = document.getElementById('expCategory');
+      catSelect.innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+
+      const updateEurPreview = () => {
+        const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+        const rate = parseFloat(document.getElementById('expRate').value) || 1;
+        document.getElementById('expEurPreview').textContent = `En euros : ${(amt * rate).toFixed(2)} €`;
+      };
+      document.getElementById('expAmount').addEventListener('input', updateEurPreview);
+      document.getElementById('expRate').addEventListener('input', updateEurPreview);
+
+      document.getElementById('btnToggleSettingsPanel').addEventListener('click', () => {
+        document.getElementById('settingsPanel').classList.toggle('hidden');
+      });
+      document.getElementById('btnEditHeaderCard').addEventListener('click', () => openCardColorModal('header'));
+      document.getElementById('btnCloseCardColorModal').addEventListener('click', closeCardColorModal);
+      document.getElementById('btnCancelCardColor').addEventListener('click', closeCardColorModal);
+      document.getElementById('btnSaveCardColor').addEventListener('click', () => {
+        if (pendingColorCardId) {
+          if (pendingColorChoice === 'none') delete state.cardColors[pendingColorCardId];
+          else state.cardColors[pendingColorCardId] = pendingColorChoice;
+          saveState();
+          applyCardColors();
         }
-
-        const today = todayIso();
-        listEl.innerHTML = items
-          .map((exp) => {
-            const payerName =
-              exp.author === 'memberB' ? activeNb.memberB || 'Duo' : activeNb.memberA || 'Moi';
-            const payerBadgeClass =
-              exp.author === 'memberB'
-                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                : 'bg-red-500/15 text-red-700 dark:text-red-300';
-            const spreadDays = Math.max(1, Number(exp.spreadDays) || 1);
-            const spreadBadge =
-              spreadDays > 1
-                ? `<span class="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[10px] font-bold">Étalé sur ${spreadDays} j (${formatEuro(exp.amount / spreadDays)}/j)</span>`
-                : '';
-            const futureTag =
-              exp.date > today
-                ? `<span class="rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2 py-0.5 text-[10px] font-bold">À venir</span>`
-                : '';
-            const origCurr =
-              exp.originalCurrency && exp.originalCurrency !== 'EUR' && Number.isFinite(Number(exp.originalAmount))
-                ? `<span class="rounded-lg bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 text-[10px] font-bold">Saisi : ${escapeHtml(formatForeignAmount(exp.originalAmount, exp.originalCurrency))}</span>`
-                : '';
-
-            return `
-              <article class="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 px-3.5 py-3 hover:border-red-400/60 transition">
-                <div class="min-w-0 space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${escapeHtml(exp.category)}</span>
-                    <span class="text-slate-300 dark:text-slate-600">•</span>
-                    <h3 class="text-sm font-extrabold truncate">${escapeHtml(exp.title)}</h3>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                    <span>${formatShortFrDate(exp.date)}</span>
-                    <span class="rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${payerBadgeClass}">${escapeHtml(payerName)}</span>
-                    ${origCurr}
-                    ${spreadBadge}
-                    ${futureTag}
-                  </div>
-                </div>
-                <div class="flex items-center gap-2.5 shrink-0">
-                  <span class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    ${formatEuro(exp.amount)}
-                  </span>
-                  <button
-                    type="button"
-                    data-delete-expense="${escapeHtml(exp.id)}"
-                    title="Supprimer cette dépense"
-                    class="rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-500 hover:border-rose-500 hover:text-white text-slate-400 px-2.5 py-1.5 text-xs font-bold transition"
-                  >
-                    🗑
-                  </button>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-      }
-
-      function renderCategoryStats() {
-        const activeNb = getActiveNotebook();
-        const container = document.getElementById('categoryStatsCollapsible');
-        const chevron = document.getElementById('categoryStatsChevron');
-        const btn = document.getElementById('btnToggleCategoryStats');
-        const subtitle = document.getElementById('categoryStatsSubtitle');
-
-        if (!container || !chevron || !btn) return;
-
-        if (state.categoryStatsExpanded) {
-          container.classList.remove('hidden');
-          chevron.classList.add('rotate-180');
-          btn.setAttribute('aria-expanded', 'true');
-        } else {
-          container.classList.add('hidden');
-          chevron.classList.remove('rotate-180');
-          btn.setAttribute('aria-expanded', 'false');
-        }
-
-        if (!activeNb) return;
-        const today = todayIso();
-        const allSlices = getDailySlicesForNotebook(activeNb.id);
-        const slices = state.includeFuture ? allSlices : allSlices.filter((s) => s.date <= today);
-        const grandTotal = slices.reduce((sum, s) => sum + s.amount, 0);
-
-        const totalsByCat = {};
-        slices.forEach((s) => {
-          totalsByCat[s.category] = (totalsByCat[s.category] || 0) + s.amount;
-        });
-
-        const entries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
-        if (subtitle) {
-          subtitle.textContent =
-            entries.length > 0
-              ? `${entries.length} catégorie${entries.length > 1 ? 's' : ''} active${entries.length > 1 ? 's' : ''} • Total : ${formatEuro(grandTotal)}`
-              : 'Aucune dépense sur la période sélectionnée';
-        }
-
-        if (entries.length === 0) {
-          container.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Aucune donnée à afficher.</p>`;
-          return;
-        }
-
-        container.innerHTML = entries
-          .map(([cat, amount]) => {
-            const pct = grandTotal > 0 ? Math.round((amount / grandTotal) * 100) : 0;
-            return `
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-xs font-bold">
-                  <span>${escapeHtml(cat)}</span>
-                  <span>${formatEuro(amount)} (${pct} %)</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full bg-red-500" style="width: ${pct}%"></div>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      function renderAll() {
-        renderAddExpenseVisibility();
-        renderNotebooks();
-        renderCategorySelectAndOrderList();
-        renderAuthorAndCurrencyControls();
-        renderStats();
-        renderExpensesList();
-        renderCategoryStats();
-      }
-
-      function renderAddExpenseVisibility() {
-        const collapsible = document.getElementById('addExpenseCollapsible');
-        const chevron = document.getElementById('addExpenseChevron');
-        const btn = document.getElementById('btnToggleAddExpense');
-        if (!collapsible || !chevron || !btn) return;
-
-        if (state.addExpenseExpanded) {
-          collapsible.classList.remove('hidden');
-          chevron.classList.add('rotate-180');
-          btn.setAttribute('aria-expanded', 'true');
-        } else {
-          collapsible.classList.add('hidden');
-          chevron.classList.remove('rotate-180');
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      }
-
-      function openEditNotebookPanel() {
-        const activeNb = getActiveNotebook();
-        const section = document.getElementById('editNotebookSection');
-        if (!activeNb || !section) return;
-
-        document.getElementById('editNbNameInput').value = activeNb.name || '';
-        document.getElementById('editNbStartInput').value = activeNb.startDate || todayIso();
-        document.getElementById('editNbEndInput').value = activeNb.endDate || todayIso();
-        document.getElementById('editNbBudgetInput').value = activeNb.budget || 0;
-        document.getElementById('editNbMemberAInput').value = activeNb.memberA || 'Moi';
-        document.getElementById('editNbMemberBInput').value = activeNb.memberB || 'Duo';
-        section.classList.remove('hidden');
-      }
-
-      // Exporte l'intégralité des carnets, dépenses et préférences au format JSON
-      function exportDataToJson() {
-        try {
-          const payload = {
-            app: 'Dépenses Duo',
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            spaceCode: state.spaceCode,
-            activeNotebookId: state.activeNotebookId,
-            notebooks: state.notebooks,
-            expenses: state.expenses,
-            categoriesOrder: normalizeCategoriesOrder(state.categoriesOrder),
-            currencyRates: state.currencyRates || {},
-            lastCurrencyCode: state.lastCurrencyCode || 'EUR'
-          };
-
-          const jsonStr = JSON.stringify(payload, null, 2);
-          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const safeSpace = (state.spaceCode || 'VOYAGE-DUO').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-          a.href = url;
-          a.download = `depenses-duo-${safeSpace}-${todayIso()}.json`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          showToast('Sauvegarde JSON téléchargée.', false);
-        } catch (err) {
-          console.error('Erreur export JSON:', err);
-          showToast('Impossible de générer le fichier JSON.', false);
-        }
-      }
-
-      // Importe une sauvegarde JSON (remplace ou fusionne proprement les carnets et dépenses)
-      async function importDataFromJsonFile(file) {
-        if (!file) return;
-        try {
-          const rawText = await file.text();
-          const parsed = JSON.parse(rawText);
-
-          if (!parsed || !Array.isArray(parsed.notebooks) || parsed.notebooks.length === 0) {
-            showToast('Fichier JSON invalide : aucun carnet trouvé.', false);
-            return;
-          }
-
-          undoSnapshot = JSON.parse(JSON.stringify(state));
-
-          const validNotebooks = parsed.notebooks
-            .filter((nb) => nb && typeof nb === 'object' && nb.name)
-            .map((nb, idx) => ({
-              id: String(nb.id || generateId(`nb_${idx}`)),
-              name: String(nb.name).trim(),
-              startDate: String(nb.startDate || todayIso()),
-              endDate: String(nb.endDate || addDaysIso(todayIso(), 6)),
-              budget: Math.max(0, Number(nb.budget) || 0),
-              memberA: String(nb.memberA || 'Moi').trim() || 'Moi',
-              memberB: String(nb.memberB || 'Duo').trim() || 'Duo'
-            }));
-
-          if (validNotebooks.length === 0) {
-            showToast('Aucun carnet exploitable dans ce fichier JSON.', false);
-            return;
-          }
-
-          const allowedNbIds = new Set(validNotebooks.map((n) => n.id));
-          const validExpenses = Array.isArray(parsed.expenses)
-            ? parsed.expenses
-                .filter((exp) => exp && typeof exp === 'object' && allowedNbIds.has(String(exp.notebookId || '')))
-                .map((exp, idx) => ({
-                  id: String(exp.id || generateId(`exp_${idx}`)),
-                  notebookId: String(exp.notebookId),
-                  category: String(exp.category || DEFAULT_CATEGORIES[0]),
-                  title: String(exp.title || 'Dépense').trim() || 'Dépense',
-                  amount: Math.max(0, Number(exp.amount) || 0),
-                  originalAmount:
-                    exp.originalAmount !== undefined ? Number(exp.originalAmount) : Number(exp.amount) || 0,
-                  originalCurrency: String(exp.originalCurrency || 'EUR'),
-                  exchangeRate: Number(exp.exchangeRate) > 0 ? Number(exp.exchangeRate) : 1,
-                  spreadDays: Math.min(60, Math.max(1, parseInt(exp.spreadDays, 10) || 1)),
-                  author: exp.author === 'memberB' ? 'memberB' : 'memberA',
-                  date: String(exp.date || todayIso()),
-                  createdAt: Number(exp.createdAt) || Date.now() + idx
-                }))
-            : [];
-
-          state.notebooks = validNotebooks;
-          state.activeNotebookId =
-            parsed.activeNotebookId && allowedNbIds.has(String(parsed.activeNotebookId))
-              ? String(parsed.activeNotebookId)
-              : validNotebooks[0].id;
-          state.expenses = validExpenses;
-
-          if (Array.isArray(parsed.categoriesOrder)) {
-            state.categoriesOrder = normalizeCategoriesOrder(parsed.categoriesOrder);
-          }
-          if (parsed.currencyRates && typeof parsed.currencyRates === 'object') {
-            state.currencyRates = { ...state.currencyRates, ...parsed.currencyRates };
-          }
-          if (typeof parsed.lastCurrencyCode === 'string') {
-            state.lastCurrencyCode = parsed.lastCurrencyCode;
-          }
-
-          hasUserEditedLocally = true;
-          renderAll();
-          await persistStateToCloud();
-          showToast(
-            `Import réussi : ${validNotebooks.length} carnet(s) et ${validExpenses.length} dépense(s).`,
-            true
-          );
-        } catch (err) {
-          console.error('Erreur import JSON:', err);
-          showToast('Erreur de lecture du fichier JSON.', false);
-        }
-      }
-
-      function bindEvents() {
-        document.getElementById('toastCloseBtn').addEventListener('click', () => {
-          hideToast();
-        });
-
-        document.getElementById('toastUndoBtn').addEventListener('click', () => {
-          if (!undoSnapshot) return;
-          const snap = undoSnapshot;
-          undoSnapshot = null;
-          state.notebooks = snap.notebooks;
-          state.activeNotebookId = snap.activeNotebookId;
-          state.expenses = snap.expenses;
-          state.categoriesOrder = normalizeCategoriesOrder(snap.categoriesOrder);
-          state.currencyRates = snap.currencyRates || {};
-          state.lastCurrencyCode = snap.lastCurrencyCode || 'EUR';
-          hasUserEditedLocally = true;
-          hideToast();
-          renderAll();
-          persistStateToCloud();
-        });
-
-        document.getElementById('btnToggleRelierPanel').addEventListener('click', (e) => {
-          const panel = document.getElementById('relierPanel');
-          const btn = e.currentTarget;
-          if (!panel) return;
-          const isHidden = panel.classList.toggle('hidden');
-          btn.setAttribute('aria-expanded', String(!isHidden));
-        });
-
-        document.getElementById('btnToggleNotebooksSection').addEventListener('click', () => {
-          state.notebooksExpanded = !state.notebooksExpanded;
-          renderNotebooks();
-        });
-
-        document.getElementById('btnToggleTheme').addEventListener('click', () => {
-          state.theme = state.theme === 'dark' ? 'light' : 'dark';
-          applyTheme();
-        });
-
-        document.getElementById('btnToggleFutureExpenses').addEventListener('click', () => {
-          state.includeFuture = !state.includeFuture;
-          renderNotebooks();
-          renderStats();
-          renderCategoryStats();
-          showToast(
-            state.includeFuture
-              ? 'Dépenses à venir incluses dans les totaux.'
-              : 'Dépenses à venir masquées des totaux actuels.',
-            false
-          );
-        });
-
-        document.getElementById('btnExportJson').addEventListener('click', () => {
-          exportDataToJson();
-        });
-
-        const importFileInput = document.getElementById('importJsonFileInput');
-        document.getElementById('btnImportJson').addEventListener('click', () => {
-          importFileInput.value = '';
-          importFileInput.click();
-        });
-
-        importFileInput.addEventListener('change', (e) => {
-          const selectedFile = e.target?.files?.[0];
-          if (selectedFile) {
-            importDataFromJsonFile(selectedFile);
-          }
-        });
-
-        const newNbForm = document.getElementById('newNotebookForm');
-        document.getElementById('btnToggleNewNotebook').addEventListener('click', () => {
-          if (!newNbForm) return;
-          if (!state.notebooksExpanded) {
-            state.notebooksExpanded = true;
-            renderNotebooks();
-          }
-          newNbForm.classList.toggle('hidden');
-        });
-
-        document.getElementById('btnCancelNewNotebook').addEventListener('click', () => {
-          if (newNbForm) newNbForm.classList.add('hidden');
-        });
-
-        if (newNbForm) newNbForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = document.getElementById('nbNameInput').value.trim();
-          const startDate = document.getElementById('nbStartInput').value;
-          const endDate = document.getElementById('nbEndInput').value;
-          const budget = Math.max(0, Number(document.getElementById('nbBudgetInput').value) || 0);
-          const memberA = document.getElementById('nbMemberAInput').value.trim() || 'Moi';
-          const memberB = document.getElementById('nbMemberBInput').value.trim() || 'Duo';
-
-          if (!name || !startDate || !endDate) return;
-          if (endDate < startDate) {
-            showToast('La date de fin doit être postérieure ou égale à la date de début.', false);
-            return;
-          }
-
-          const newNb = {
-            id: generateId('nb'),
-            name,
-            startDate,
-            endDate,
-            budget,
-            memberA,
-            memberB
-          };
-          state.notebooks.push(newNb);
-          state.activeNotebookId = newNb.id;
-          state.notebooksExpanded = false;
-          hasUserEditedLocally = true;
-          newNbForm.reset();
-          newNbForm.classList.add('hidden');
-          renderAll();
-          persistStateToCloud();
-          showToast(`Carnet « ${name} » créé !`, false);
-        });
-
-        const editSection = document.getElementById('editNotebookSection');
-        document.getElementById('btnEditActiveNotebook').addEventListener('click', () => {
-          if (editSection.classList.contains('hidden')) {
-            openEditNotebookPanel();
-          } else {
-            editSection.classList.add('hidden');
-          }
-        });
-
-        document.getElementById('btnCloseEditNotebook').addEventListener('click', () => {
-          editSection.classList.add('hidden');
-        });
-
-        document.getElementById('btnCancelEditNotebook').addEventListener('click', () => {
-          editSection.classList.add('hidden');
-        });
-
-        document.getElementById('editNotebookForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const activeNb = getActiveNotebook();
-          if (!activeNb) return;
-
-          const name = document.getElementById('editNbNameInput').value.trim();
-          const startDate = document.getElementById('editNbStartInput').value;
-          const endDate = document.getElementById('editNbEndInput').value;
-          const budget = Math.max(0, Number(document.getElementById('editNbBudgetInput').value) || 0);
-          const memberA = document.getElementById('editNbMemberAInput').value.trim() || 'Moi';
-          const memberB = document.getElementById('editNbMemberBInput').value.trim() || 'Duo';
-
-          if (!name || !startDate || !endDate) return;
-          if (endDate < startDate) {
-            showToast('La date de fin doit être postérieure ou égale à la date de début.', false);
-            return;
-          }
-
-          activeNb.name = name;
-          activeNb.startDate = startDate;
-          activeNb.endDate = endDate;
-          activeNb.budget = budget;
-          activeNb.memberA = memberA;
-          activeNb.memberB = memberB;
-          hasUserEditedLocally = true;
-
-          editSection.classList.add('hidden');
-          renderAll();
-          persistStateToCloud();
-          showToast(`Carnet « ${name} » mis à jour.`, false);
-        });
-
-        document.getElementById('notebooksList').addEventListener('click', (e) => {
-          const selectBtn = e.target.closest('[data-select-nb]');
-          if (selectBtn) {
-            state.activeNotebookId = selectBtn.getAttribute('data-select-nb');
-            state.notebooksExpanded = false;
-            renderAll();
-            return;
-          }
-
-          const deleteBtn = e.target.closest('[data-delete-nb]');
-          if (deleteBtn && state.notebooks.length > 1) {
-            const nbId = deleteBtn.getAttribute('data-delete-nb');
-            openDeleteNotebookModal(nbId);
-          }
-        });
-
-        const deleteNbModal = document.getElementById('deleteNotebookModal');
-        document.getElementById('btnCancelDeleteNotebook').addEventListener('click', () => {
-          closeDeleteNotebookModal();
-        });
-
-        deleteNbModal.addEventListener('click', (e) => {
-          if (e.target === deleteNbModal) {
-            closeDeleteNotebookModal();
-          }
-        });
-
-        document.getElementById('btnConfirmDeleteNotebook').addEventListener('click', () => {
-          if (!pendingDeleteNotebookId || state.notebooks.length <= 1) {
-            closeDeleteNotebookModal();
-            return;
-          }
-          const nbId = pendingDeleteNotebookId;
-          const targetNb = state.notebooks.find((n) => n.id === nbId);
-          closeDeleteNotebookModal();
-
-          undoSnapshot = JSON.parse(JSON.stringify(state));
-          state.notebooks = state.notebooks.filter((n) => n.id !== nbId);
-          state.expenses = state.expenses.filter((exp) => exp.notebookId !== nbId);
-          if (state.activeNotebookId === nbId) {
-            state.activeNotebookId = state.notebooks[0].id;
-          }
-          hasUserEditedLocally = true;
-          renderAll();
-          persistStateToCloud();
-          showToast(`Carnet « ${targetNb?.name || ''} » supprimé.`, true);
-        });
-
-        document.getElementById('expenseForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const activeNb = getActiveNotebook();
-          if (!activeNb) return;
-
-          const category = document.getElementById('expCategory').value;
-          const title = document.getElementById('expTitle').value.trim();
-          const rawAmount = parseFloat(document.getElementById('expAmount').value);
-          const currencyCode = document.getElementById('expCurrency')?.value || 'EUR';
-          const rateInputVal = parseFloat(document.getElementById('expRateToEur')?.value);
-          const rateToEur =
-            currencyCode === 'EUR'
-              ? 1
-              : Number.isFinite(rateInputVal) && rateInputVal > 0
-                ? rateInputVal
-                : state.currencyRates[currencyCode] || 1;
-          const amountInEur = Math.round(rawAmount * rateToEur * 100) / 100;
-          const spreadDays = Math.min(60, Math.max(1, parseInt(document.getElementById('expSpread').value, 10) || 1));
-          const author = document.getElementById('expAuthor').value || 'memberA';
-          const date = document.getElementById('expDate').value || todayIso();
-
-          if (!title || !Number.isFinite(rawAmount) || rawAmount <= 0 || amountInEur <= 0) return;
-
-          state.lastCurrencyCode = currencyCode;
-          if (currencyCode !== 'EUR') {
-            state.currencyRates[currencyCode] = rateToEur;
-          }
-
-          const newExp = {
-            id: generateId('exp'),
-            notebookId: activeNb.id,
-            category,
-            title,
-            amount: amountInEur,
-            originalAmount: Math.round(rawAmount * 100) / 100,
-            originalCurrency: currencyCode,
-            exchangeRate: rateToEur,
-            spreadDays,
-            author,
-            date,
-            createdAt: Date.now()
-          };
-
-          state.expenses.push(newExp);
-          hasUserEditedLocally = true;
-          document.getElementById('expTitle').value = '';
-          document.getElementById('expAmount').value = '';
-          document.getElementById('expSpread').value = '1';
-          updateCurrencyPreview();
-
-          renderAll();
-          persistStateToCloud();
-          const toastLabel =
-            currencyCode !== 'EUR'
-              ? `Dépense « ${title} » (${formatForeignAmount(rawAmount, currencyCode)} → ${formatEuro(amountInEur)}) enregistrée.`
-              : `Dépense « ${title} » (${formatEuro(amountInEur)}) enregistrée.`;
-          showToast(toastLabel, false);
-        });
-
-        const currSelectEl = document.getElementById('expCurrency');
-        const rateInputEl = document.getElementById('expRateToEur');
-        const amountInputEl = document.getElementById('expAmount');
-
-        if (currSelectEl && rateInputEl) {
-          currSelectEl.addEventListener('change', () => {
-            const code = currSelectEl.value;
-            state.lastCurrencyCode = code;
-            if (code === 'EUR') {
-              rateInputEl.value = '1';
-            } else {
-              const saved = Number(state.currencyRates[code]);
-              const fallback = DEFAULT_CURRENCIES.find((c) => c.code === code)?.rateToEur || 1;
-              rateInputEl.value = String(Number.isFinite(saved) && saved > 0 ? saved : fallback);
-            }
-            updateCurrencyPreview();
-          });
-
-          rateInputEl.addEventListener('input', () => {
-            const code = currSelectEl.value;
-            const parsedRate = parseFloat(rateInputEl.value);
-            if (code !== 'EUR' && Number.isFinite(parsedRate) && parsedRate > 0) {
-              state.currencyRates[code] = parsedRate;
-            }
-            updateCurrencyPreview();
-          });
-        }
-
-        if (amountInputEl) {
-          amountInputEl.addEventListener('input', updateCurrencyPreview);
-        }
-
-        const orderPanel = document.getElementById('categoryOrderPanel');
-        document.getElementById('btnToggleCategoryOrder').addEventListener('click', () => {
-          orderPanel.classList.toggle('hidden');
-        });
-        document.getElementById('btnCloseCategoryOrder').addEventListener('click', () => {
-          orderPanel.classList.add('hidden');
-        });
-        document.getElementById('btnResetCategoryOrder').addEventListener('click', () => {
-          state.categoriesOrder = [...DEFAULT_CATEGORIES];
-          renderCategorySelectAndOrderList();
-          persistStateToCloud();
-          showToast('Ordre des catégories réinitialisé.', false);
-        });
-
-        document.getElementById('categoryOrderList').addEventListener('click', (e) => {
-          const upBtn = e.target.closest('[data-move-cat-up]');
-          if (upBtn) {
-            const idx = Number(upBtn.getAttribute('data-move-cat-up'));
-            if (idx > 0) {
-              const tmp = state.categoriesOrder[idx - 1];
-              state.categoriesOrder[idx - 1] = state.categoriesOrder[idx];
-              state.categoriesOrder[idx] = tmp;
-              renderCategorySelectAndOrderList();
-              persistStateToCloud();
-            }
-            return;
-          }
-          const downBtn = e.target.closest('[data-move-cat-down]');
-          if (downBtn) {
-            const idx = Number(downBtn.getAttribute('data-move-cat-down'));
-            if (idx < state.categoriesOrder.length - 1) {
-              const tmp = state.categoriesOrder[idx + 1];
-              state.categoriesOrder[idx + 1] = state.categoriesOrder[idx];
-              state.categoriesOrder[idx] = tmp;
-              renderCategorySelectAndOrderList();
-              persistStateToCloud();
-            }
-          }
-        });
-
-        document.getElementById('memberFilterGroup').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-filter]');
-          if (!btn) return;
-          state.memberFilter = btn.getAttribute('data-filter');
-          renderAuthorAndCurrencyControls();
-          renderExpensesList();
-        });
-
-        document.getElementById('expensesList').addEventListener('click', (e) => {
-          const delBtn = e.target.closest('[data-delete-expense]');
-          if (!delBtn) return;
-          const expId = delBtn.getAttribute('data-delete-expense');
-          const targetExp = state.expenses.find((item) => item.id === expId);
-          if (!targetExp) return;
-
-          undoSnapshot = JSON.parse(JSON.stringify(state));
-          state.expenses = state.expenses.filter((item) => item.id !== expId);
-          hasUserEditedLocally = true;
-          renderAll();
-          persistStateToCloud();
-          showToast(`Dépense « ${targetExp.title} » supprimée.`, true);
-        });
-
-        document.getElementById('btnToggleExpensesList').addEventListener('click', () => {
-          state.expensesExpanded = !state.expensesExpanded;
-          renderExpensesList();
-        });
-
-        document.getElementById('btnToggleAddExpense').addEventListener('click', () => {
-          state.addExpenseExpanded = !state.addExpenseExpanded;
-          renderAddExpenseVisibility();
-        });
-
-        document.getElementById('btnToggleCategoryStats').addEventListener('click', () => {
-          state.categoryStatsExpanded = !state.categoryStatsExpanded;
-          renderCategoryStats();
-        });
-
-        document.getElementById('syncSpaceForm').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const clean = (document.getElementById('syncSpaceInput')?.value || '')
-            .trim()
-            .toUpperCase()
-            .replace(/[^A-Z0-9_-]/g, '');
-          if (!clean) return;
-          state.spaceCode = clean;
-          document.getElementById('syncSpaceInput').value = clean;
-
-          if (db && currentUser) {
-            try {
-              const targetRef = getSpaceDocRef(clean);
-              if (targetRef) {
-                const snap = await getDoc(targetRef);
-                if (snap.exists()) {
-                  isApplyingRemoteSnapshot = true;
-                  mergeRemoteSpaceData(snap.data());
-                  renderAll();
-                  isApplyingRemoteSnapshot = false;
-                }
-              }
-            } catch (err) {
-              console.error('Erreur chargement espace au clic Relier:', err);
-            }
-          }
-
-          subscribeToSpace(clean, hasUserEditedLocally);
-          showToast(`Espace « ${clean} » relié.`, false);
-        });
-      }
-
-      function setupAppIcons() {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 192;
-          canvas.height = 192;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return;
-
-          const grad = ctx.createLinearGradient(0, 0, 192, 192);
-          grad.addColorStop(0, '#ef4444');
-          grad.addColorStop(1, '#991b1b');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.roundRect(0, 0, 192, 192, 42);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '800 76px Inter, Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('€', 96, 100);
-
-          const dataUrl = canvas.toDataURL('image/png');
-          const favLink = document.getElementById('dynamicFaviconLink');
-          const appleLink = document.getElementById('dynamicAppleIconLink');
-          if (favLink) favLink.href = dataUrl;
-          if (appleLink) appleLink.href = dataUrl;
-        } catch (err) {
-          console.error('Erreur icône:', err);
-        }
-      }
-
-      function initApp() {
-        setupAppIcons();
-        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        }
+        closeCardColorModal();
+      });
+
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
         applyTheme();
-        const expDateInput = document.getElementById('expDate');
-        if (expDateInput && !expDateInput.value) {
-          expDateInput.value = todayIso();
-        }
-        bindEvents();
-        renderAll();
-        initCloudSync();
-      }
+      });
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp);
-      } else {
-        initApp();
-      }
-    })();
+      document.getElementById('btnToggleNotebooksList').addEventListener('click', (e) => {
+        const list = document.getElementById('otherNotebooksList');
+        const hidden = list.classList.toggle('hidden');
+        e.currentTarget.textContent = hidden ? '⌄' : '⌃';
+      });
+
+      document.getElementById('btnOpenNewNotebook').addEventListener('click', () => {
+        editingNotebookId = null;
+        document.getElementById('notebookModalTitle').textContent = 'Nouveau carnet';
+        document.getElementById('notebookForm').reset();
+        const m = document.getElementById('notebookModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      document.getElementById('btnEditActiveNotebook').addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        editingNotebookId = nb.id;
+        document.getElementById('notebookModalTitle').textContent = 'Modifier le carnet';
+        document.getElementById('nbName').value = nb.name;
+        document.getElementById('nbStart').value = nb.startDate;
+        document.getElementById('nbEnd').value = nb.endDate;
+        document.getElementById('nbBudget').value = nb.budget;
+        const m = document.getElementById('notebookModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      });
+
+      document.getElementById('btnCancelNotebookModal').addEventListener('click', () => {
+        const m = document.getElementById('notebookModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('notebookForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('nbName').value.trim();
+        const startDate = document.getElementById('nbStart').value;
+        const endDate = document.getElementById('nbEnd').value;
+        const budget = parseFloat(document.getElementById('nbBudget').value) || 0;
+        if (editingNotebookId) {
+          const nb = state.notebooks.find((n) => n.id === editingNotebookId);
+          if (nb) Object.assign(nb, { name, startDate, endDate, budget });
+        } else {
+          const id = 'nb-' + Date.now();
+          state.notebooks.push({ id, name, startDate, endDate, budget, expenses: [] });
+          state.activeNotebookId = id;
+        }
+        saveState();
+        document.getElementById('notebookModal').classList.add('hidden');
+        document.getElementById('notebookModal').classList.remove('flex');
+        renderAll();
+        showToast('Carnet enregistré');
+      });
+
+      document.getElementById('btnCancelDeleteNotebook').addEventListener('click', () => {
+        deletingNotebookId = null;
+        const m = document.getElementById('deleteNotebookModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btnConfirmDeleteNotebook').addEventListener('click', () => {
+        if (!deletingNotebookId || state.notebooks.length <= 1) return;
+        state.notebooks = state.notebooks.filter((n) => n.id !== deletingNotebookId);
+        if (state.activeNotebookId === deletingNotebookId) state.activeNotebookId = state.notebooks[0].id;
+        deletingNotebookId = null;
+        saveState();
+        const m = document.getElementById('deleteNotebookModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        renderAll();
+        showToast('Carnet supprimé');
+      });
+
+      document.getElementById('btnCancelDeleteExpense').addEventListener('click', () => {
+        deletingExpenseId = null;
+        const m = document.getElementById('deleteExpenseModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+
+      document.getElementById('btnConfirmDeleteExpense').addEventListener('click', () => {
+        if (!deletingExpenseId) return;
+        const nb = getActiveNotebook();
+        nb.expenses = (nb.expenses || []).filter((x) => x.id !== deletingExpenseId);
+        deletingExpenseId = null;
+        saveState();
+        const m = document.getElementById('deleteExpenseModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        renderAll();
+        showToast('Dépense supprimée');
+      });
+
+      document.getElementById('btnToggleAddExpense').addEventListener('click', () => {
+        const form = document.getElementById('expenseForm');
+        const hidden = form.classList.toggle('hidden');
+        document.getElementById('addExpenseChevron').textContent = hidden ? '⌄' : '⌃';
+      });
+
+      document.getElementById('expenseForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nb = getActiveNotebook();
+        const category = document.getElementById('expCategory').value;
+        const title = document.getElementById('expTitle').value.trim();
+        const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+        const rate = parseFloat(document.getElementById('expRate').value) || 1;
+        const days = Math.max(1, parseInt(document.getElementById('expDays').value, 10) || 1);
+        const author = document.getElementById('expAuthor').value;
+        const date = document.getElementById('expDate').value;
+        const totalEur = amount * rate;
+        const perDayEur = totalEur / days;
+
+        const baseDate = new Date(date + 'T00:00:00');
+        for (let i = 0; i < days; i++) {
+          const d = new Date(baseDate);
+          d.setDate(d.getDate() + i);
+          nb.expenses.push({
+            id: 'exp-' + Date.now() + '-' + i,
+            category,
+            title: days > 1 ? `${title} (${i + 1}/${days})` : title,
+            amountEur: perDayEur,
+            author,
+            date: d.toISOString().slice(0, 10)
+          });
+        }
+        saveState();
+        document.getElementById('expTitle').value = '';
+        document.getElementById('expAmount').value = '';
+        updateEurPreview();
+        renderAll();
+        showToast('Dépense enregistrée');
+      });
+
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.getAttribute('data-filter');
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnToggleCategoryStats').addEventListener('click', () => {
+        const c = document.getElementById('categoryStatsContent');
+        const hidden = c.classList.toggle('hidden');
+        document.getElementById('categoryStatsChevron').textContent = hidden ? '⌄' : '⌃';
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'depenses-duo.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed.notebooks) && parsed.notebooks.length) {
+              state = parsed;
+              saveState();
+              applyTheme();
+              renderAll();
+              showToast('Import JSON réussi');
+            }
+          } catch (err) {
+            showToast('Fichier JSON invalide');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('toastCloseBtn').addEventListener('click', () => {
+        document.getElementById('toastBanner').classList.add('hidden');
+      });
+
+      applyTheme();
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
