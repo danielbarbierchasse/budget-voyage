@@ -76,12 +76,16 @@
       background-color: var(--accent-hover);
     }
     .expenses-scroll-box {
-      max-height: 13.5rem;
-      overflow-y: auto;
+      max-height: none;
+      overflow-y: visible;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior: contain;
       scrollbar-gutter: stable;
       padding-right: 0.25rem;
+    }
+    .expenses-scroll-box.has-scroll {
+      max-height: 22rem;
+      overflow-y: auto;
     }
     .expenses-scroll-box.is-expanded {
       max-height: none;
@@ -489,20 +493,51 @@
       return diff > 0 ? diff : 1;
     }
 
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateFr(dateStr) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
     function renderAll() {
       const nb = getActiveNotebook();
       const totalDays = daysBetween(nb.startDate, nb.endDate);
       const initialAvg = nb.budget / totalDays;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getLocalTodayStr();
+
+      // Calcul des jours écoulés et restants (au minimum 1 jour restant pour éviter la division par zéro)
+      const startDateObj = new Date(nb.startDate + 'T00:00:00');
+      const endDateObj = new Date(nb.endDate + 'T00:00:00');
+      const todayDateObj = new Date(todayStr + 'T00:00:00');
+      const expenses = nb.expenses || [];
+      let remainingDays;
+      if (todayDateObj < startDateObj) {
+        // En test avant le début du voyage : si des dépenses existent, on déduit le jour en cours (ex. 29 j sur 30)
+        remainingDays = expenses.length > 0 ? Math.max(1, totalDays - 1) : totalDays;
+      } else if (todayDateObj >= endDateObj) {
+        remainingDays = 1;
+      } else {
+        // Déduit le jour courant : ex. 30 jours au total -> 29 jours restants après le 1er jour
+        remainingDays = Math.max(1, Math.round((endDateObj - todayDateObj) / 86400000));
+      }
 
       document.getElementById('headerSubtitle').textContent =
-        `${nb.name} (${nb.startDate} → ${nb.endDate}, ${totalDays} j) • Budget : ${nb.budget.toLocaleString('fr-FR')} €`;
+        `${nb.name} (${formatDateFr(nb.startDate)} → ${formatDateFr(nb.endDate)}, ${totalDays} j) • Budget : ${nb.budget.toLocaleString('fr-FR')} €`;
 
       // Mes carnets
       document.getElementById('activeNotebookCard').innerHTML = `
         <div>
           <p class="font-extrabold text-sm">${nb.name}</p>
-          <p class="text-xs text-slate-500 dark:text-slate-400">${nb.startDate} → ${nb.endDate} • ${nb.budget} €</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">${formatDateFr(nb.startDate)} → ${formatDateFr(nb.endDate)} • ${nb.budget} €</p>
         </div>
         <span class="text-xs font-bold text-emerald-400">Actif</span>
       `;
@@ -536,50 +571,81 @@
       });
 
       // Stats
-      const expenses = nb.expenses || [];
       const totalSpent = expenses.reduce((sum, ex) => sum + ex.amountEur, 0);
       const todaySpent = expenses.filter((ex) => ex.date === todayStr).reduce((sum, ex) => sum + ex.amountEur, 0);
       const uniqueDays = new Set(expenses.map((ex) => ex.date)).size;
       const avgPerSpentDay = uniqueDays ? totalSpent / uniqueDays : 0;
       const remainingBudget = Math.max(0, nb.budget - totalSpent);
-      const newAvg = remainingBudget / totalDays;
+      const newAvg = remainingBudget / remainingDays;
 
       document.getElementById('statTotalValue').textContent = `${Math.round(totalSpent)} €`;
       document.getElementById('statTotalSub').textContent = `Sur ${nb.budget} € (${Math.round((totalSpent / nb.budget) * 100)} %)`;
 
-      document.getElementById('statTodayValue').textContent = `${Math.round(todaySpent)} € / ${Math.round(initialAvg)} €`;
-      document.getElementById('statTodaySub').textContent = `Marge restante : ${Math.round(Math.max(0, initialAvg - todaySpent))} €`;
+      const isOverToday = todaySpent > initialAvg;
+      const todayMargin = initialAvg - todaySpent;
+      const todayValueEl = document.getElementById('statTodayValue');
+      const todaySubEl = document.getElementById('statTodaySub');
+      todayValueEl.textContent = `${Math.round(todaySpent)} € / ${Math.round(initialAvg)} €`;
+      todayValueEl.classList.remove('text-emerald-400', 'text-red-400');
+      todayValueEl.classList.add(isOverToday ? 'text-red-400' : 'text-emerald-400');
 
-      document.getElementById('statAvgValue').textContent = `${Math.round(avgPerSpentDay)} €`;
-      document.getElementById('statAvgSub').textContent = `${uniqueDays} jour(s) dépensé(s)`;
+      todaySubEl.textContent = isOverToday
+        ? `Dépassement : +${Math.round(Math.abs(todayMargin))} €`
+        : `Marge restante : ${Math.round(todayMargin)} €`;
+      todaySubEl.classList.remove('text-emerald-400', 'text-red-400', 'text-slate-500', 'dark:text-slate-400');
+      todaySubEl.classList.add(isOverToday ? 'text-red-400' : 'text-emerald-400');
 
-      document.getElementById('statRemainingValue').textContent = `${Math.round(newAvg)} €`;
-      document.getElementById('statRemainingSub').textContent = `Reste ${Math.round(remainingBudget)} € sur ${totalDays} j`;
+      const isOverAvg = avgPerSpentDay > initialAvg;
+      const avgValueEl = document.getElementById('statAvgValue');
+      const avgSubEl = document.getElementById('statAvgSub');
+      avgValueEl.textContent = `${Math.round(avgPerSpentDay)} €`;
+      avgValueEl.classList.remove('text-emerald-400', 'text-red-400');
+      if (uniqueDays > 0) {
+        avgValueEl.classList.add(isOverAvg ? 'text-red-400' : 'text-emerald-400');
+      }
+      avgSubEl.textContent = `${uniqueDays} jour(s) dépensé(s)`;
+      avgSubEl.classList.remove('text-emerald-400', 'text-red-400', 'text-slate-500', 'dark:text-slate-400');
+      if (uniqueDays > 0) {
+        avgSubEl.classList.add(isOverAvg ? 'text-red-400' : 'text-emerald-400');
+      } else {
+        avgSubEl.classList.add('text-slate-500', 'dark:text-slate-400');
+      }
+
+      const remainingEl = document.getElementById('statRemainingValue');
+      remainingEl.textContent = `${Math.round(newAvg)} €`;
+      remainingEl.classList.remove('text-emerald-400', 'text-red-400');
+      remainingEl.classList.add(newAvg >= initialAvg ? 'text-emerald-400' : 'text-red-400');
+      document.getElementById('statRemainingSub').textContent = `Reste ${Math.round(remainingBudget)} € sur ${remainingDays} j`;
 
       // Liste dépenses
       const filtered = currentFilter === 'ALL' ? expenses : expenses.filter((ex) => ex.author === currentFilter);
       const listEl = document.getElementById('expensesListContainer');
       const countBadge = document.getElementById('expensesCountBadge');
       const expandBtn = document.getElementById('btnToggleExpensesExpand');
+      const orderedExpenses = filtered.slice().reverse();
+      const visibleExpenses = expensesExpanded ? orderedExpenses : orderedExpenses.slice(0, 2);
 
       if (countBadge) countBadge.textContent = String(filtered.length);
       if (expandBtn) {
         if (filtered.length >= 3) {
           expandBtn.classList.remove('hidden');
-          expandBtn.textContent = expensesExpanded ? '⌃ Réduire' : '⌄ Voir tout';
+          expandBtn.textContent = expensesExpanded ? '⌃ Réduire' : `⌄ Voir tout (${filtered.length})`;
         } else {
           expandBtn.classList.add('hidden');
           expensesExpanded = false;
         }
       }
-      listEl.classList.toggle('is-expanded', expensesExpanded);
+      // Active le défilement interne dès 5 dépenses (replié ou déplié)
+      const shouldScroll = visibleExpenses.length >= 5;
+      listEl.classList.toggle('has-scroll', shouldScroll);
+      listEl.classList.toggle('is-expanded', expensesExpanded && !shouldScroll);
 
-      listEl.innerHTML = filtered.length
-        ? filtered.slice().reverse().map((ex) => `
+      listEl.innerHTML = visibleExpenses.length
+        ? visibleExpenses.map((ex) => `
           <div class="rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
             <div>
               <p class="font-bold">${ex.category} • ${ex.title}</p>
-              <p class="text-slate-500 dark:text-slate-400">${ex.date} • ${ex.author}</p>
+              <p class="text-slate-500 dark:text-slate-400">${formatDateFr(ex.date)} • ${ex.author}</p>
             </div>
             <div class="flex items-center gap-3">
               <span class="font-black">${ex.amountEur.toFixed(2)} €</span>
@@ -637,7 +703,7 @@
 
       const dateInput = document.getElementById('expDate');
       if (dateInput && !dateInput.value) {
-        dateInput.value = new Date().toISOString().slice(0, 10);
+        dateInput.value = getLocalTodayStr();
       }
 
       const updateEurPreview = () => {
@@ -810,13 +876,16 @@
         for (let i = 0; i < days; i++) {
           const d = new Date(baseDate);
           d.setDate(d.getDate() + i);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
           nb.expenses.push({
             id: 'exp-' + Date.now() + '-' + i,
             category,
             title: days > 1 ? `${title} (${i + 1}/${days})` : title,
             amountEur: perDayEur,
             author,
-            date: d.toISOString().slice(0, 10)
+            date: `${y}-${m}-${day}`
           });
         }
         saveState();
