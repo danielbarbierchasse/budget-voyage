@@ -1,4 +1,4 @@
-const CACHE_NAME = 'depenses-duo-v8';
+const CACHE_NAME = 'depenses-duo-v9';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
