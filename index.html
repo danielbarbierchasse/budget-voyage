@@ -630,6 +630,34 @@
     }
 
     function init() {
+      const catSelect = document.getElementById('expCategory');
+      if (catSelect) {
+        catSelect.innerHTML = CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('');
+      }
+
+      const dateInput = document.getElementById('expDate');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
+      }
+
+      const updateEurPreview = () => {
+        const amt = parseFloat(document.getElementById('expAmount')?.value) || 0;
+        const rate = parseFloat(document.getElementById('expRate')?.value) || 1;
+        const preview = document.getElementById('expEurPreview');
+        if (preview) {
+          preview.textContent = `En euros : ${(amt * rate).toFixed(2)} €`;
+        }
+      };
+
+      document.getElementById('expAmount')?.addEventListener('input', updateEurPreview);
+      document.getElementById('expRate')?.addEventListener('input', updateEurPreview);
+      document.getElementById('expCurrency')?.addEventListener('change', (e) => {
+        const rateInput = document.getElementById('expRate');
+        if (rateInput && e.target.value === 'EUR') rateInput.value = '1';
+        updateEurPreview();
+      });
+      updateEurPreview();
+
       document.getElementById('btnToggleSettingsPanel').addEventListener('click', (e) => {
         e.stopPropagation();
         const panel = document.getElementById('settingsPanel');
